@@ -1,0 +1,67 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import type { AdminExplorerSpot } from "./SpotsExplorer";
+
+type Props = { kind: "create" } | { kind: "spot"; spot: AdminExplorerSpot };
+
+export function AdminSpotActions(props: Props) {
+  const router = useRouter();
+  const [archiving, setArchiving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (props.kind === "create") {
+    return (
+      <Button asChild size="sm">
+        <Link href="/admin/spots/new">Create spot</Link>
+      </Button>
+    );
+  }
+
+  const archive = async () => {
+    if (!window.confirm(`Archive “${props.spot.title}”?`)) return;
+    setArchiving(true);
+    setError(null);
+    try {
+      const response = await fetch(`/api/admin/spots/${props.spot.id}`, {
+        method: "DELETE",
+      });
+      if (!response.ok) throw new Error("Spot could not be archived.");
+      router.refresh();
+    } catch (caught) {
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : "Spot could not be archived.",
+      );
+    } finally {
+      setArchiving(false);
+    }
+  };
+
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2">
+      <Button asChild size="sm" variant="outline">
+        <Link href={`/admin/spots/${props.spot.id}/edit`}>Edit</Link>
+      </Button>
+      {props.spot.status !== "archived" && (
+        <Button
+          size="sm"
+          variant="outline"
+          disabled={archiving}
+          onClick={archive}
+        >
+          {archiving ? "Archiving…" : "Archive"}
+        </Button>
+      )}
+      {error && (
+        <p role="alert" className="basis-full text-sm text-destructive">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
