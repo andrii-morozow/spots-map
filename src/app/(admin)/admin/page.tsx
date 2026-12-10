@@ -11,6 +11,8 @@ export const metadata: Metadata = {
   description: "Manage spots on the map",
 };
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminPage() {
   if (!process.env.ADMIN_USER_ID) {
     return <AdminAccessMessage unavailable />;
@@ -26,7 +28,6 @@ export default async function AdminPage() {
   try {
     spots = await listAdminSpots();
   } catch {
-    spots = [];
     loadError = true;
   }
 
@@ -35,29 +36,9 @@ export default async function AdminPage() {
       <SpotsExplorer
         sidebar={
           <AdminSpotsSidebar
+            spots={spots}
             state={loadError ? "error" : undefined}
-            errorMessage="Spots could not be loaded. Please try again."
-            spots={spots.map(
-              ({
-                id,
-                title,
-                slug,
-                city,
-                difficulty,
-                sportTypes,
-                spotTypes,
-                status,
-              }) => ({
-                id,
-                title,
-                slug,
-                city,
-                difficulty,
-                sportTypes,
-                spotTypes,
-                status,
-              }),
-            )}
+            errorMessage="Spots could not be loaded. Check the database setup and try again."
           />
         }
       />

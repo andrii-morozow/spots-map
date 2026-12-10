@@ -3,12 +3,14 @@ import "server-only";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 
-const databaseUrl = process.env.DATABASE_URL;
+let database: ReturnType<typeof drizzle> | undefined;
 
-if (!databaseUrl) {
-  throw new Error("DATABASE_URL is not configured");
+export function getDb() {
+  if (database) return database;
+
+  const databaseUrl = process.env.DATABASE_URL;
+  if (!databaseUrl) throw new Error("DATABASE_URL is not configured");
+
+  database = drizzle(postgres(databaseUrl));
+  return database;
 }
-
-const client = postgres(databaseUrl);
-
-export const db = drizzle(client);
