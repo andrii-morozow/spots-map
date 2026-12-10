@@ -1,25 +1,42 @@
-import type { ReactNode } from "react";
-import type { ExplorerSpot } from "./SpotsExplorer";
+import Link from "next/link";
+import type { AdminExplorerSpot, ExplorerSpot } from "./SpotsExplorer";
 
-type Props = {
-  spot: ExplorerSpot;
-  title?: ReactNode;
-  trailing?: ReactNode;
-};
+type Props =
+  | {
+      mode: "public";
+      spot: ExplorerSpot;
+    }
+  | {
+      mode: "admin";
+      spot: AdminExplorerSpot;
+    };
 
 const labels = (values: string[]) =>
   values.length
     ? values.map((value) => value.replaceAll("_", " ")).join(", ")
     : "—";
 
-export function SpotCard({ spot, title, trailing }: Props) {
+export function SpotCard({ mode, spot }: Props) {
   return (
     <article className="space-y-2">
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-lg leading-tight font-semibold">
-          {title ?? spot.title}
+          {mode === "public" ? (
+            <Link
+              href={`/spots/${spot.slug}`}
+              className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+            >
+              {spot.title}
+            </Link>
+          ) : (
+            spot.title
+          )}
         </h2>
-        {trailing}
+        {mode === "admin" && (
+          <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium capitalize">
+            {spot.status}
+          </span>
+        )}
       </div>
       <p className="text-sm text-muted-foreground">
         {spot.city || "City not set"}
