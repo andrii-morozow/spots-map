@@ -5,6 +5,8 @@ import { ratings, ratingKeys } from "@/constants/spot-ratings";
 export const spotIdSchema = z.uuid();
 
 export const ratingSchema = z.union(ratings.map((rating) => z.literal(rating)));
+export const latitudeSchema = z.number().min(-90).max(90);
+export const longitudeSchema = z.number().min(-180).max(180);
 
 export const spotCreateSchema = z
   .strictObject({
@@ -14,8 +16,8 @@ export const spotCreateSchema = z
       .trim()
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     description: z.string().trim().nullable().optional(),
-    latitude: z.number().min(-90).max(90),
-    longitude: z.number().min(-180).max(180),
+    latitude: latitudeSchema,
+    longitude: longitudeSchema,
     address: z.string().trim().nullable().optional(),
     city: z.string().trim().nullable().optional(),
     country: z.string().trim().nullable().optional(),
@@ -48,8 +50,8 @@ export const spotUpdateSchema = z
       .trim()
       .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     description: z.string().trim().nullable(),
-    latitude: z.number().min(-90).max(90),
-    longitude: z.number().min(-180).max(180),
+    latitude: latitudeSchema,
+    longitude: longitudeSchema,
     address: z.string().trim().nullable(),
     city: z.string().trim().nullable(),
     country: z.string().trim().nullable(),

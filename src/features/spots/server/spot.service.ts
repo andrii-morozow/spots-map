@@ -1,13 +1,35 @@
 import "server-only";
 
-import { desc, eq } from "drizzle-orm";
+import { and, arrayContains, between, desc, eq } from "drizzle-orm";
 
 import { getDb } from "@/server/db";
 import { spots } from "@/server/db/schema";
+import type { AdminSpotListQuery } from "../spot-list.schemas";
 import type { SpotCreateInput, SpotUpdateInput } from "../spot.schemas";
 
-export async function listAdminSpots() {
-  return getDb().select().from(spots).orderBy(desc(spots.updatedAt));
+export async function listAdminSpots({
+  bbox,
+  sport,
+  type,
+  difficulty,
+  city,
+  status,
+}: AdminSpotListQuery = {}) {
+  return getDb()
+    .select()
+    .from(spots)
+    .where(
+      and(
+        bbox ? between(spots.latitude, bbox.south, bbox.north) : undefined,
+        bbox ? between(spots.longitude, bbox.west, bbox.east) : undefined,
+        sport ? arrayContains(spots.sportTypes, [sport]) : undefined,
+        type ? arrayContains(spots.spotTypes, [type]) : undefined,
+        difficulty === undefined ? undefined : eq(spots.difficulty, difficulty),
+        city ? eq(spots.city, city) : undefined,
+        status ? eq(spots.status, status) : undefined,
+      ),
+    )
+    .orderBy(desc(spots.updatedAt));
 }
 
 export async function getAdminSpotById(id: string) {
