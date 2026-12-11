@@ -21,6 +21,36 @@ Open [localhost:3000](http://localhost:3000). Routes live in `src/app`, shared
 components in `src/components`, and custom CSS in `src/styles`. The `@/` alias
 points to `src/` and is shared by TypeScript, Next.js, and Vitest.
 
+## Routes
+
+| Route                    | Purpose                                        |
+| ------------------------ | ---------------------------------------------- |
+| `/`                      | Redirects to the public landing page at `/map` |
+| `/admin`                 | Protected SpotsExplorer for managing spots     |
+| `/admin/spots/new`       | Create a spot (planned in Sprint 6)            |
+| `/admin/spots/[id]/edit` | Edit a spot (planned in Sprint 6)              |
+| `/spots/[slug]`          | Published spot details (planned in Sprint 7)   |
+
+Sprint 8 will render the public SpotsExplorer at `/`.
+
+### Admin spot list API
+
+`GET /api/admin/spots` requires admin access and returns `{ data: spots }`.
+Filters are optional and combined with AND:
+
+```text
+/api/admin/spots?bbox=51,50,31,30&sport=skate&type=ledge&difficulty=3&city=Kyiv&status=draft
+```
+
+- `bbox` uses inclusive bounds in `north,south,east,west` order. North must be
+  at least south, and east must be at least west.
+- `sport` and `type` match a single supported value in the spot's corresponding array.
+- `difficulty` matches a rating from 1 to 5. `city` matches the stored value
+  exactly after trimming the query value.
+- Omit `status` to include draft, published, and archived spots.
+
+An invalid or repeated filter returns HTTP 400 to an authorized admin.
+
 ## Environment setup
 
 Set these variables in the Vercel project's **Development** environment:
@@ -30,6 +60,7 @@ Set these variables in the Vercel project's **Development** environment:
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk development publishable key        |
 | `CLERK_SECRET_KEY`                  | Clerk development secret key             |
 | `ADMIN_USER_ID`                     | Clerk user ID allowed to access `/admin` |
+| `DATABASE_URL`                      | Development PostgreSQL connection URL    |
 
 Get keys from Clerk's **API keys** page and the user ID from **Users**.
 Sign in and link the Vercel project once:
@@ -87,8 +118,9 @@ Supported sport/spot types and statuses live in `src/constants/spot.ts`; rating
 values live in `src/constants/spot-ratings.ts`. Drizzle infers database row types;
 Zod infers API input types from `src/features/spots/spot.schemas.ts`. Form values
 keep coordinate strings and photo previews separately. The form produces camelCase
-API input without server-owned IDs, creator IDs, timestamps, or photo data. Actual
-API persistence and photo uploads are implemented in later sprints.
+API input without server-owned IDs, creator IDs, timestamps, or photo data. The
+admin API persists spot metadata. Form submission and image uploads are tracked
+in separate sprints.
 
 ### Upgrade the existing development database
 
