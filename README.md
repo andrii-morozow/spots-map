@@ -27,11 +27,14 @@ points to `src/` and is shared by TypeScript, Next.js, and Vitest.
 | ------------------------ | ---------------------------------------------- |
 | `/`                      | Redirects to the public landing page at `/map` |
 | `/admin`                 | Protected SpotsExplorer for managing spots     |
-| `/admin/spots/new`       | Create a spot (planned in Sprint 6)            |
-| `/admin/spots/[id]/edit` | Edit a spot (planned in Sprint 6)              |
+| `/admin/spots/new`       | Create a draft spot                            |
+| `/admin/spots/[id]/edit` | Edit a saved spot                              |
 | `/spots/[slug]`          | Published spot details (planned in Sprint 7)   |
 
 Sprint 8 will render the public SpotsExplorer at `/`.
+
+The admin routes share one explorer layout. The spot list and the create and
+edit wizards render in its sidebar alongside the map area.
 
 ### Admin spot list API
 
@@ -119,8 +122,8 @@ values live in `src/constants/spot-ratings.ts`. Drizzle infers database row type
 Zod infers API input types from `src/features/spots/spot.schemas.ts`. Form values
 keep coordinate strings and photo previews separately. The form produces camelCase
 API input without server-owned IDs, creator IDs, timestamps, or photo data. The
-admin API persists spot metadata. Form submission and image uploads are tracked
-in separate sprints.
+admin create and edit pages persist metadata through the admin API. Image uploads
+are tracked in Sprint 11.
 
 ### Upgrade the existing development database
 

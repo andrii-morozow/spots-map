@@ -1,0 +1,227 @@
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { spotCreateSchema } from "@/features/spots/spot.schemas";
+import AdminExplorerLayout from "../layout";
+import AdminPage from "../page";
+import EditSpotPage from "./[id]/edit/page";
+import NewSpotPage from "./new/page";
+
+const mocks = vi.hoisted(() => ({
+  requireAdmin: vi.fn(),
+  getSpot: vi.fn(),
+  listSpots: vi.fn(),
+  fetch: vi.fn<typeof fetch>(),
+  replace: vi.fn(),
+  refresh: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
+  notFound: () => {
+    throw new Error("Not found");
+  },
+}));
+vi.mock("@/server/auth/require-admin", () => ({
+  requireAdmin: mocks.requireAdmin,
+}));
+vi.mock("@/features/spots/server/spot.service", () => ({
+  getAdminSpotById: mocks.getSpot,
+  listAdminSpots: mocks.listSpots,
+}));
+vi.mock("@/components/admin/admin-access-message", () => ({
+  AdminAccessMessage: () => <h1>Admin access required</h1>,
+}));
+vi.mock("@/components/auth/account-button", () => ({
+  AccountButton: () => <button type="button">Account</button>,
+}));
+
+const id = "62afdb30-96c8-4efb-8766-60ee0864f0ea";
+const editPage = () => EditSpotPage({ params: Promise.resolve({ id }) });
+
+describe("admin spot form pages", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubEnv("ADMIN_USER_ID", "user_admin");
+    vi.stubGlobal("fetch", mocks.fetch);
+    mocks.requireAdmin.mockResolvedValue({
+      ok: true,
+      actor: { userId: "user_admin" },
+    });
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it("renders the list and both wizards in the same sidebar frame", async () => {
+    const spot = {
+      id,
+      ...spotCreateSchema.parse({
+        title: "Original plaza",
+        slug: "original-plaza",
+        latitude: 50.45,
+        longitude: 30.52,
+      }),
+    };
+    mocks.listSpots.mockResolvedValue([spot]);
+    mocks.getSpot.mockResolvedValue(spot);
+
+    const { rerender } = render(
+      await AdminExplorerLayout({ children: await AdminPage() }),
+    );
+    const sidebar = screen.getByRole("complementary");
+    const header = within(sidebar).getByRole("heading", { name: "All spots" });
+    const map = screen.getByRole("region", { name: "Map" });
+    const account = screen.getByRole("button", { name: "Account" });
+    expect(within(sidebar).getByText("Original plaza")).toBeVisible();
+
+    rerender(await AdminExplorerLayout({ children: await NewSpotPage() }));
+    expect(
+      within(sidebar).getByRole("heading", { name: "Add spot" }),
+    ).toBeVisible();
+    expect(
+      within(sidebar).queryByText("Original plaza"),
+    ).not.toBeInTheDocument();
+
+    rerender(await AdminExplorerLayout({ children: await editPage() }));
+    expect(
+      within(sidebar).getByRole("heading", { name: "Edit spot" }),
+    ).toBeVisible();
+    expect(within(sidebar).getByRole("textbox", { name: "Name" })).toHaveValue(
+      "Original plaza",
+    );
+    expect(within(sidebar).getByRole("heading", { name: "All spots" })).toBe(
+      header,
+    );
+    expect(screen.getByRole("region", { name: "Map" })).toBe(map);
+    expect(screen.getByRole("button", { name: "Account" })).toBe(account);
+    expect(screen.getAllByRole("main")).toHaveLength(1);
+  });
+
+  it("checks admin access before rendering the form or loading a spot", async () => {
+    mocks.requireAdmin.mockResolvedValue({ ok: false });
+    const create = render(await NewSpotPage());
+    expect(
+      screen.getByRole("heading", { name: "Admin access required" }),
+    ).toBeVisible();
+    create.unmount();
+
+    render(await editPage());
+    expect(
+      screen.getByRole("heading", { name: "Admin access required" }),
+    ).toBeVisible();
+    expect(mocks.getSpot).not.toHaveBeenCalled();
+  });
+
+  it("returns not found for a missing spot", async () => {
+    mocks.getSpot.mockResolvedValue(null);
+
+    await expect(editPage()).rejects.toThrow("Not found");
+    expect(mocks.getSpot).toHaveBeenCalledWith(id);
+  });
+
+  it("creates a blank draft through the wizard and opens its edit page", async () => {
+    const user = userEvent.setup();
+    const save = Promise.withResolvers<Response>();
+    mocks.fetch.mockReturnValueOnce(save.promise);
+    render(await NewSpotPage());
+
+    const title = screen.getByRole("textbox", { name: "Name" });
+    expect(title).toHaveValue("");
+    await user.type(title, "Café Corner");
+    const latitude = screen.getByRole("textbox", { name: "Latitude" });
+    await user.type(latitude, "90.1");
+    await user.type(
+      screen.getByRole("textbox", { name: "Longitude" }),
+      "30.52",
+    );
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(latitude).toHaveAttribute("aria-invalid", "true");
+    expect(mocks.fetch).not.toHaveBeenCalled();
+
+    await user.clear(latitude);
+    await user.type(latitude, "50.45012345");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Create spot" }));
+    expect(
+      await screen.findByRole("button", { name: "Saving…" }),
+    ).toBeDisabled();
+
+    const [url, options] = mocks.fetch.mock.calls[0];
+    expect(url).toBe("/api/admin/spots/");
+    expect(options?.method).toBe("POST");
+    const body = JSON.parse(String(options?.body));
+    expect(body).toMatchObject({
+      slug: "cafe-corner",
+      status: "draft",
+      latitude: 50.45012345,
+      city: null,
+    });
+    expect(body).not.toHaveProperty("photos");
+
+    save.resolve(Response.json({ data: { id } }, { status: 201 }));
+    await waitFor(() => {
+      expect(mocks.replace).toHaveBeenCalledWith(`/admin/spots/${id}/edit`);
+    });
+  });
+
+  it("preserves input on a failed edit and reloads the saved metadata after a retry", async () => {
+    const user = userEvent.setup();
+    const spot = {
+      id,
+      ...spotCreateSchema.parse({
+        title: "Original plaza",
+        slug: "original-plaza",
+        latitude: 50.45,
+        longitude: 30.52,
+        sportTypes: ["skate"],
+        spotTypes: ["ledge", "rail"],
+      }),
+    };
+    mocks.getSpot.mockResolvedValue(spot);
+    mocks.fetch.mockResolvedValueOnce(
+      Response.json(
+        { error: { message: "Temporary database error" } },
+        { status: 500 },
+      ),
+    );
+    mocks.fetch.mockImplementationOnce(async (_url, options) => {
+      const input = spotCreateSchema.parse(JSON.parse(String(options?.body)));
+      const saved = { id, ...input };
+      mocks.getSpot.mockResolvedValue(saved);
+      return Response.json({ data: saved });
+    });
+
+    const page = render(await editPage());
+    const title = screen.getByRole("textbox", { name: "Name" });
+    expect(title).toHaveValue("Original plaza");
+    await user.clear(title);
+    await user.type(title, "Updated plaza");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Temporary database error",
+    );
+
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+    expect(await screen.findByRole("status")).toHaveTextContent("Saved");
+    const [url, options] = mocks.fetch.mock.calls[1];
+    expect(url).toBe(`/api/admin/spots/${id}/`);
+    expect(options?.method).toBe("PATCH");
+    expect(JSON.parse(String(options?.body))).toMatchObject({
+      title: "Updated plaza",
+      slug: "original-plaza",
+      spotTypes: ["ledge", "rail"],
+    });
+    expect(mocks.refresh).toHaveBeenCalledOnce();
+    expect(mocks.replace).not.toHaveBeenCalled();
+
+    page.unmount();
+    render(await editPage());
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(
+      "Updated plaza",
+    );
+  });
+});
