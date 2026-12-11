@@ -1,16 +1,21 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useFormik, type FormikHelpers } from "formik";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { DetailsStep } from "./details-step/details-step";
 import { RateStep } from "./rate-step/rate-step";
 import { PhotoStep } from "./photo-step/photo-step";
-import type { SpotFormValues } from "./spot-form.types";
+import type { SpotFormProps, SpotFormValues } from "./spot-form.types";
 import { spotFormDemoValues } from "@/mocks/spot-form";
 import {
   getInitialErrors,
+  detailsSchema,
+  metadataDetailsSchema,
+  metadataFormSchema,
   spotFormSchema,
   hasRequiredDetails,
   getDetailsErrors,
@@ -19,10 +24,11 @@ import {
   hasRequiredPhotos,
 } from "./spot-form.validation";
 import styles from "./spot-form.module.css";
-import { saveSpot } from "./spot-form.submit";
+import { persistSpot, saveSpot } from "./spot-form.submit";
+import { toSpotFormValues, toSpotMetadata } from "./spot-form.utils";
 
 type Step = 1 | 2 | 3;
-const initialValues: SpotFormValues = {
+const emptyValues: SpotFormValues = {
   title: "",
   description: "",
   photos: [],
@@ -39,35 +45,78 @@ const initialValues: SpotFormValues = {
   landing: null,
   status: "draft",
   slug: "",
-  ...(process.env.NODE_ENV === "development" ? spotFormDemoValues : {}),
 };
 
-export function SpotForm() {
+const previewValues =
+  process.env.NODE_ENV === "development"
+    ? { ...emptyValues, ...spotFormDemoValues }
+    : emptyValues;
+
+export function SpotForm(props: SpotFormProps) {
+  const router = useRouter();
   const [step, setStep] = useState<Step>(1);
   const [showErrors, setShowErrors] = useState(false);
+  const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState("");
+  const [navigating, startNavigation] = useTransition();
+  const preview = props.mode === undefined || props.mode === "preview";
+  const panelRef = useRef<HTMLElement>(null);
+  const finalStep = preview ? 3 : 2;
+  const validationSchema = preview ? spotFormSchema : metadataFormSchema;
+  const detailsValidation = preview ? detailsSchema : metadataDetailsSchema;
+  const initialValues =
+    props.mode === "edit"
+      ? props.initialValues
+      : preview
+        ? previewValues
+        : emptyValues;
 
-  const submitSpot = (
+  useEffect(() => {
+    if (!preview) panelRef.current?.scrollIntoView({ block: "start" });
+  }, [preview, step]);
+
+  const submitSpot = async (
     values: SpotFormValues,
     helpers: FormikHelpers<SpotFormValues>,
   ) => {
-    if (step !== 3) {
-      helpers.setSubmitting(false);
-      return;
-    }
-    try {
+    if (step !== finalStep) return;
+
+    if (preview) {
       saveSpot(values);
       helpers.resetForm();
       setShowErrors(false);
       setStep(1);
-    } finally {
-      helpers.setSubmitting(false);
+      return;
+    }
+
+    setSaved(false);
+    setSaveError("");
+    try {
+      const input = toSpotMetadata(values);
+      const spot = await persistSpot(
+        input,
+        props.mode === "edit" ? props.spotId : undefined,
+      );
+
+      if (props.mode === "create") {
+        startNavigation(() => router.replace(`/admin/spots/${spot.id}/edit`));
+      } else {
+        helpers.resetForm({ values: toSpotFormValues(input) });
+        setShowErrors(false);
+        setSaved(true);
+        router.refresh();
+      }
+    } catch (error) {
+      setSaveError(
+        error instanceof Error ? error.message : "The spot could not be saved.",
+      );
     }
   };
 
   const formik = useFormik<SpotFormValues>({
     initialValues,
-    initialErrors: getInitialErrors(initialValues),
-    validationSchema: spotFormSchema,
+    initialErrors: getInitialErrors(initialValues, validationSchema),
+    validationSchema,
     validateOnChange: true,
     validateOnBlur: true,
     onSubmit: submitSpot,
@@ -77,14 +126,14 @@ export function SpotForm() {
   const photosValid = hasRequiredPhotos(formData);
   const errors =
     step === 1
-      ? getDetailsErrors(formData)
+      ? getDetailsErrors(formData, detailsValidation)
       : step === 2
         ? getRatingErrors(formData)
         : photosValid
           ? []
           : ["Add at least one photo."];
 
-  const detailsValid = hasRequiredDetails(formData);
+  const detailsValid = hasRequiredDetails(formData, detailsValidation);
   const ratingsValid = hasRequiredRatings(formData);
   const updateField = <K extends keyof SpotFormValues>(
     key: K,
@@ -118,6 +167,7 @@ export function SpotForm() {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (formik.isSubmitting || navigating) return;
     setShowErrors(true);
     if (!detailsValid) {
       setStep(1);
@@ -127,34 +177,68 @@ export function SpotForm() {
       setStep(2);
       return;
     }
-    if (!photosValid || step !== 3) return;
+    if (step !== finalStep || (preview && !photosValid)) return;
 
     formik.handleSubmit(event);
   };
 
+  const busy = formik.isSubmitting || navigating;
+  const submitLabel =
+    props.mode === "edit"
+      ? "Save changes"
+      : props.mode === "create"
+        ? "Create spot"
+        : "Submit spot";
+  const Panel = preview ? "main" : "section";
+  const Heading = preview ? "h1" : "h2";
+
   return (
-    <main
-      className={`${styles.panel} bg-background text-foreground`}
+    <Panel
+      ref={panelRef}
+      className={`${preview ? styles.panel : "min-w-0 p-5"} bg-background text-foreground`}
       data-step={step}
     >
-      <div className={`${styles.content} flex w-full flex-col text-left`}>
+      <div
+        className={`${preview ? styles.content : "gap-6"} flex w-full flex-col text-left`}
+      >
         <header className="flex flex-col gap-4 px-1 py-0">
-          <h1 className="text-[32px] leading-[30px] font-semibold">Add spot</h1>
-          <p className="text-base leading-5 text-neutral-500">Step {step}/3</p>
+          {!preview && (
+            <Button asChild size="sm" variant="outline" className="self-start">
+              <Link href="/admin" prefetch={false}>
+                Back to spots
+              </Link>
+            </Button>
+          )}
+          <Heading
+            className={
+              preview
+                ? "text-[32px] leading-[30px] font-semibold"
+                : "text-xl font-semibold"
+            }
+          >
+            {props.mode === "edit" ? "Edit spot" : "Add spot"}
+          </Heading>
+          <p className="text-base leading-5 text-neutral-500">
+            Step {step}/{finalStep}
+          </p>
         </header>
-        <div className={`${styles.scrollArea} px-1 py-0`} key={step}>
+        <div
+          className={preview ? `${styles.scrollArea} px-1 py-0` : undefined}
+          key={step}
+        >
           <form
             onSubmit={handleSubmit}
             noValidate
             className={`${styles.form} grid min-w-0 grid-cols-1 gap-6`}
           >
-            <div className={styles.step}>
+            <fieldset disabled={busy} className={`${styles.step} min-w-0`}>
               <div className="space-y-6">
                 {step === 1 ? (
                   <DetailsStep
                     formData={formData}
                     updateField={updateField}
                     errors={showErrors ? formik.errors : {}}
+                    requireCityAndType={preview}
                   />
                 ) : step === 2 ? (
                   <RateStep
@@ -173,13 +257,15 @@ export function SpotForm() {
               </div>
               <div className="space-y-3">
                 <div className="flex items-center justify-start gap-3">
-                  {step < 3 ? (
+                  {step < finalStep ? (
                     <Button
                       className="min-w-[117px]"
                       key="next"
                       type="button"
                       aria-describedby={
-                        showErrors && errors.length ? "step-errors" : undefined
+                        !preview && showErrors && errors.length
+                          ? "step-errors"
+                          : undefined
                       }
                       onClick={handleNext}
                     >
@@ -190,9 +276,9 @@ export function SpotForm() {
                       key="submit"
                       className="w-[174px]"
                       type="submit"
-                      disabled={formik.isSubmitting}
+                      disabled={busy}
                     >
-                      Submit spot
+                      {busy ? "Saving…" : submitLabel}
                     </Button>
                   )}
                   {step > 1 && (
@@ -209,10 +295,26 @@ export function SpotForm() {
                   )}
                 </div>
               </div>
-            </div>
+              {showErrors && !preview && errors.length > 0 && (
+                <ul
+                  id="step-errors"
+                  className="space-y-1 text-sm text-destructive"
+                >
+                  {errors.map((error) => (
+                    <li key={error}>{error}</li>
+                  ))}
+                </ul>
+              )}
+              {saveError && (
+                <p role="alert" className="text-sm text-destructive">
+                  {saveError}
+                </p>
+              )}
+              {saved && !formik.dirty && <p role="status">Saved</p>}
+            </fieldset>
           </form>
         </div>
       </div>
-    </main>
+    </Panel>
   );
 }

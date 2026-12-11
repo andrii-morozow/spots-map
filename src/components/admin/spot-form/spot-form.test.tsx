@@ -3,6 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SpotForm } from "./spot-form";
 
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
+}));
+
 async function fillDetails(user: ReturnType<typeof userEvent.setup>) {
   screen.getByRole("combobox", { name: "Type" }).focus();
   await user.keyboard("{ArrowDown}{Enter}");

@@ -8,7 +8,7 @@ export const ratingSchema = z.union(ratings.map((rating) => z.literal(rating)));
 export const latitudeSchema = z.number().min(-90).max(90);
 export const longitudeSchema = z.number().min(-180).max(180);
 
-function normalizeSpotSlug(value: string) {
+export function normalizeSpotSlug(value: string) {
   return value
     .normalize("NFKD")
     .replace(/\p{M}/gu, "")

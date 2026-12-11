@@ -13,6 +13,11 @@ export type SpotFormValues = Omit<
   photos: string[];
 };
 
+export type SpotFormProps =
+  | { mode?: "preview" }
+  | { mode: "create" }
+  | { mode: "edit"; spotId: string; initialValues: SpotFormValues };
+
 export type UpdateSpotField = <K extends keyof SpotFormValues>(
   key: K,
   value: SpotFormValues[K],

@@ -17,6 +17,7 @@ type DetailsStepProps = {
   formData: SpotFormValues;
   updateField: UpdateSpotField;
   errors: FormikErrors<SpotFormValues>;
+  requireCityAndType?: boolean;
 };
 
 function formatCoordinate(value: string, limit: number) {
@@ -31,6 +32,7 @@ export function DetailsStep({
   formData,
   updateField,
   errors,
+  requireCityAndType = true,
 }: DetailsStepProps) {
   const [editingCoordinate, setEditingCoordinate] = useState<
     "latitude" | "longitude" | null
@@ -48,9 +50,9 @@ export function DetailsStep({
           placeholder="North Point Skatepark"
         />
       </Field>
-      <Field required label="Type" htmlFor="spot-type">
+      <Field required={requireCityAndType} label="Type" htmlFor="spot-type">
         <Select
-          required
+          required={requireCityAndType}
           value={formData.spotTypes[0] ?? ""}
           onValueChange={(value) => {
             const type = spotTypes.find((option) => option === value);
@@ -91,11 +93,11 @@ export function DetailsStep({
             placeholder="Spain"
           />
         </Field>
-        <Field required label="City" htmlFor="city">
+        <Field required={requireCityAndType} label="City" htmlFor="city">
           <Input
             id="city"
             aria-invalid={Boolean(errors.city)}
-            required
+            required={requireCityAndType}
             value={formData.city}
             onChange={(event) => updateField("city", event.target.value)}
             placeholder="Barcelona"
