@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AdminPage from "./page";
+import AdminExplorerLayout from "./layout";
 
 const mocks = vi.hoisted(() => ({
   requireAdmin: vi.fn(),
@@ -17,27 +18,8 @@ vi.mock("@clerk/nextjs", () => ({
 vi.mock("@/features/spots/server/spot.service", () => ({
   listAdminSpots: mocks.listAdminSpots,
 }));
-vi.mock("@/components/spots/SpotsExplorer", () => ({
-  SpotsExplorer: ({ sidebar }: { sidebar: ReactNode }) => (
-    <div data-testid="explorer">{sidebar}</div>
-  ),
-}));
-vi.mock("@/components/spots/AdminSpotsSidebar", () => ({
-  AdminSpotsSidebar: ({
-    spots,
-    state,
-  }: {
-    spots: { title: string; status: string }[];
-    state?: string;
-  }) => (
-    <div data-testid="admin-sidebar" data-state={state ?? "ready"}>
-      {spots.map((spot) => (
-        <p key={spot.title}>
-          {spot.title} {spot.status}
-        </p>
-      ))}
-    </div>
-  ),
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 vi.mock("@/components/auth/account-button", () => ({
   AccountButton: () => null,
@@ -51,11 +33,18 @@ describe("admin access", () => {
       ok: true,
       actor: { userId: "user_admin" },
     });
-    mocks.listAdminSpots.mockResolvedValue([
-      { id: "1", title: "Draft spot", status: "draft" },
-      { id: "2", title: "Published spot", status: "published" },
-      { id: "3", title: "Archived spot", status: "archived" },
-    ]);
+    mocks.listAdminSpots.mockResolvedValue(
+      ["draft", "published", "archived"].map((status) => ({
+        id: status,
+        title: `Spot ${status}`,
+        slug: `spot-${status}`,
+        city: null,
+        difficulty: null,
+        sportTypes: [],
+        spotTypes: [],
+        status,
+      })),
+    );
   });
 
   afterEach(() => {
@@ -63,15 +52,14 @@ describe("admin access", () => {
   });
 
   it("renders all admin spots through the shared explorer", async () => {
-    render(await AdminPage());
-    expect(screen.getByTestId("admin-sidebar")).toHaveAttribute(
-      "data-state",
-      "ready",
-    );
-    expect(screen.getByText("Draft spot draft")).toBeInTheDocument();
-    expect(screen.getByText("Published spot published")).toBeInTheDocument();
-    expect(screen.getByText("Archived spot archived")).toBeInTheDocument();
-    expect(mocks.requireAdmin).toHaveBeenCalledOnce();
+    render(await AdminExplorerLayout({ children: await AdminPage() }));
+    const sidebar = within(screen.getByRole("complementary"));
+    expect(sidebar.getByRole("heading", { name: "All spots" })).toBeVisible();
+    expect(sidebar.getByText("Spot draft")).toBeVisible();
+    expect(sidebar.getByText("Spot published")).toBeVisible();
+    expect(sidebar.getByText("Spot archived")).toBeVisible();
+    expect(screen.getByRole("region", { name: "Map" })).toBeVisible();
+    expect(mocks.requireAdmin).toHaveBeenCalledTimes(2);
     expect(mocks.listAdminSpots).toHaveBeenCalledOnce();
   });
 
@@ -81,11 +69,13 @@ describe("admin access", () => {
       status: 403,
       error: { code: "FORBIDDEN", message: "Admin access required" },
     });
-    render(await AdminPage());
+    render(await AdminExplorerLayout({ children: await AdminPage() }));
     expect(
       screen.getByRole("heading", { name: "Admin access required" }),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("explorer")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Map" }),
+    ).not.toBeInTheDocument();
     expect(mocks.listAdminSpots).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Back to map" })).toHaveAttribute(
       "href",
@@ -95,11 +85,13 @@ describe("admin access", () => {
 
   it("shows unavailable when admin configuration is missing", async () => {
     vi.stubEnv("ADMIN_USER_ID", undefined);
-    render(await AdminPage());
+    render(await AdminExplorerLayout({ children: await AdminPage() }));
     expect(
       screen.getByRole("heading", { name: "Admin is temporarily unavailable" }),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId("explorer")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("region", { name: "Map" }),
+    ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to map" })).toHaveAttribute(
       "href",
       "/map",

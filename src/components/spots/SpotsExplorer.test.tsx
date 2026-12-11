@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SpotsExplorer } from "./SpotsExplorer";
 import { AdminSpotsSidebar } from "./AdminSpotsSidebar";
 import { PublicSpotsSidebar } from "./PublicSpotsSidebar";
+import { SpotsList } from "./spots-list/SpotsList";
 
 const mocks = vi.hoisted(() => ({ refresh: vi.fn() }));
 
@@ -60,7 +61,12 @@ describe("SpotsExplorer", () => {
     render(
       <SpotsExplorer
         sidebar={
-          <AdminSpotsSidebar spots={[{ ...commonSpot, status: "draft" }]} />
+          <AdminSpotsSidebar>
+            <SpotsList
+              mode="admin"
+              spots={[{ ...commonSpot, status: "draft" }]}
+            />
+          </AdminSpotsSidebar>
         }
       />,
     );

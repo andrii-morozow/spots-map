@@ -11,11 +11,11 @@ export default function AdminError({
   reset: () => void;
 }) {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background px-6 text-center">
+    <section className="flex justify-center p-6 text-center">
       <div className="max-w-md space-y-4">
-        <h1 className="text-2xl font-semibold">
+        <h2 className="text-xl font-semibold">
           We couldn’t open the admin page
-        </h1>
+        </h2>
         <p className="text-muted-foreground">
           Something went wrong. Try again, or return to the map.
         </p>
@@ -31,6 +31,6 @@ export default function AdminError({
           </p>
         )}
       </div>
-    </main>
+    </section>
   );
 }

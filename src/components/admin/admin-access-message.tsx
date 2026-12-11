@@ -5,20 +5,33 @@ import { Button } from "@/components/ui/button";
 
 export function AdminAccessMessage({
   unavailable = false,
+  inSidebar = false,
 }: {
   unavailable?: boolean;
+  inSidebar?: boolean;
 }) {
+  const Container = inSidebar ? "section" : "main";
+  const Heading = inSidebar ? "h2" : "h1";
+
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-background px-6 text-center">
-      <div className="absolute left-4 top-4 z-50">
-        <AccountButton />
-      </div>
+    <Container
+      className={
+        inSidebar
+          ? "p-6"
+          : "flex min-h-dvh items-center justify-center bg-background px-6 text-center"
+      }
+    >
+      {!inSidebar && (
+        <div className="absolute top-4 left-4 z-50">
+          <AccountButton />
+        </div>
+      )}
       <div className="max-w-md space-y-4">
-        <h1 className="text-2xl font-semibold">
+        <Heading className="text-2xl font-semibold">
           {unavailable
             ? "Admin is temporarily unavailable"
             : "Admin access required"}
-        </h1>
+        </Heading>
         <p className="text-muted-foreground">
           {unavailable
             ? "We can’t open the admin area right now. Please try again later."
@@ -35,6 +48,6 @@ export function AdminAccessMessage({
           )}
         </div>
       </div>
-    </main>
+    </Container>
   );
 }

@@ -1,23 +1,49 @@
 import type { ReactNode } from "react";
 
-type Props = {
-  eyebrow?: string;
-  title: string;
-  headerAction?: ReactNode;
+type ContentProps = {
   children: ReactNode;
   state?: "ready" | "loading" | "error" | "empty";
   emptyMessage?: string;
   errorMessage?: string;
 };
 
-export function SpotsSidebar({
-  eyebrow,
-  title,
-  headerAction,
+type Props = ContentProps & {
+  eyebrow?: string;
+  title: string;
+  headerAction?: ReactNode;
+};
+
+export function SpotsSidebarContent({
   children,
   state = "ready",
   emptyMessage = "No spots found.",
   errorMessage,
+}: ContentProps) {
+  if (state === "loading") {
+    return (
+      <p role="status" className="p-6 text-sm text-muted-foreground">
+        Loading spots…
+      </p>
+    );
+  }
+  if (state === "error") {
+    return (
+      <p role="alert" className="p-6 text-sm text-destructive">
+        {errorMessage ?? "Spots could not be loaded. Please try again."}
+      </p>
+    );
+  }
+  if (state === "empty") {
+    return <p className="p-6 text-sm text-muted-foreground">{emptyMessage}</p>;
+  }
+  return children;
+}
+
+export function SpotsSidebar({
+  eyebrow,
+  title,
+  headerAction,
+  ...content
 }: Props) {
   return (
     <aside className="flex min-h-0 flex-col border-b bg-background md:border-r md:border-b-0">
@@ -34,19 +60,7 @@ export function SpotsSidebar({
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        {state === "loading" ? (
-          <p role="status" className="p-6 text-sm text-muted-foreground">
-            Loading spots…
-          </p>
-        ) : state === "error" ? (
-          <p role="alert" className="p-6 text-sm text-destructive">
-            {errorMessage ?? "Spots could not be loaded. Please try again."}
-          </p>
-        ) : state === "empty" ? (
-          <p className="p-6 text-sm text-muted-foreground">{emptyMessage}</p>
-        ) : (
-          children
-        )}
+        <SpotsSidebarContent {...content} />
       </div>
     </aside>
   );

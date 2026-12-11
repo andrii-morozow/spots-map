@@ -1,26 +1,17 @@
-import type { Metadata } from "next";
-import { AccountButton } from "@/components/auth/account-button";
 import { AdminAccessMessage } from "@/components/admin/admin-access-message";
-import { AdminSpotsSidebar } from "@/components/spots/AdminSpotsSidebar";
-import { SpotsExplorer } from "@/components/spots/SpotsExplorer";
+import { SpotsSidebarContent } from "@/components/spots/SpotsSidebar";
+import { SpotsList } from "@/components/spots/spots-list/SpotsList";
 import { requireAdmin } from "@/server/auth/require-admin";
 import { listAdminSpots } from "@/features/spots/server/spot.service";
 
-export const metadata: Metadata = {
-  title: "Spots Admin",
-  description: "Manage spots on the map",
-};
-
-export const dynamic = "force-dynamic";
-
 export default async function AdminPage() {
   if (!process.env.ADMIN_USER_ID) {
-    return <AdminAccessMessage unavailable />;
+    return <AdminAccessMessage unavailable inSidebar />;
   }
 
   const access = await requireAdmin();
   if (!access.ok) {
-    return <AdminAccessMessage />;
+    return <AdminAccessMessage inSidebar />;
   }
 
   let spots: Awaited<ReturnType<typeof listAdminSpots>> = [];
@@ -32,19 +23,12 @@ export default async function AdminPage() {
   }
 
   return (
-    <div className="relative">
-      <SpotsExplorer
-        sidebar={
-          <AdminSpotsSidebar
-            spots={spots}
-            state={loadError ? "error" : undefined}
-            errorMessage="Spots could not be loaded. Check the database setup and try again."
-          />
-        }
-      />
-      <div className="absolute right-4 bottom-4 z-50 md:top-4 md:right-auto md:bottom-auto md:left-[calc(36%+1rem)]">
-        <AccountButton />
-      </div>
-    </div>
+    <SpotsSidebarContent
+      state={loadError ? "error" : spots.length ? "ready" : "empty"}
+      emptyMessage="No spots yet. Create a spot to get started."
+      errorMessage="Spots could not be loaded. Check the database setup and try again."
+    >
+      <SpotsList mode="admin" spots={spots} />
+    </SpotsSidebarContent>
   );
 }
