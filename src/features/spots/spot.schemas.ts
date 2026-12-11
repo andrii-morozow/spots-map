@@ -8,13 +8,24 @@ export const ratingSchema = z.union(ratings.map((rating) => z.literal(rating)));
 export const latitudeSchema = z.number().min(-90).max(90);
 export const longitudeSchema = z.number().min(-180).max(180);
 
+function normalizeSpotSlug(value: string) {
+  return value
+    .normalize("NFKD")
+    .replace(/\p{M}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
+const spotSlugSchema = z
+  .string()
+  .transform(normalizeSpotSlug)
+  .pipe(z.string().min(1, "Enter a slug using letters a–z or numbers"));
+
 export const spotCreateSchema = z
   .strictObject({
     title: z.string().trim().min(1),
-    slug: z
-      .string()
-      .trim()
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    slug: spotSlugSchema,
     description: z.string().trim().nullable().optional(),
     latitude: latitudeSchema,
     longitude: longitudeSchema,
@@ -45,10 +56,7 @@ export const spotCreateSchema = z
 export const spotUpdateSchema = z
   .strictObject({
     title: z.string().trim().min(1),
-    slug: z
-      .string()
-      .trim()
-      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+    slug: spotSlugSchema,
     description: z.string().trim().nullable(),
     latitude: latitudeSchema,
     longitude: longitudeSchema,

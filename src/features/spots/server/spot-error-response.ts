@@ -11,11 +11,13 @@ export function spotErrorResponse(error: unknown): Response {
     const { code, constraint_name: constraint } = databaseError;
 
     if (code === "23505" && constraint === "spots_slug_unique") {
+      const message = "Slug is already in use";
       return Response.json(
         {
           error: {
             code: "CONFLICT",
-            message: "Slug is already in use",
+            message,
+            details: [{ field: "slug", message }],
           },
         },
         { status: 409 },

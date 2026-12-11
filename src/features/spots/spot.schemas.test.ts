@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { spotCreateSchema } from "./spot.schemas";
+import { spotCreateSchema, spotUpdateSchema } from "./spot.schemas";
 
 const input = {
   title: " Test spot ",
@@ -19,6 +19,11 @@ describe("spot API input", () => {
       runup: null,
       landing: null,
     });
+  });
+  it("rejects a slug that becomes empty after normalization", () => {
+    const slug = " --___-- ";
+    expect(spotCreateSchema.safeParse({ ...input, slug }).success).toBe(false);
+    expect(spotUpdateSchema.safeParse({ slug }).success).toBe(false);
   });
   it("requires each rating when publishing", () => {
     expect(

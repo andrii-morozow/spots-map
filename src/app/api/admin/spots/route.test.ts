@@ -1,4 +1,5 @@
 import { drizzle, type RemoteCallback } from "drizzle-orm/pg-proxy";
+import postgres from "postgres";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET, POST } from "./route";
 import { DELETE, GET as getById, PATCH } from "./[id]/route";
@@ -35,6 +36,43 @@ describe("admin spot API", () => {
     expect(query).toContain('order by "spots"."updated_at" desc');
     expect(parameters).toEqual([]);
   });
+
+  it.each(["POST", "PATCH"])(
+    "normalizes the slug and reports conflicts on %s",
+    async (method) => {
+      const conflict = Object.assign(new Error("duplicate slug"), {
+        code: "23505",
+        constraint_name: "spots_slug_unique",
+      });
+      Object.setPrototypeOf(conflict, postgres.PostgresError.prototype);
+      mocks.query.mockRejectedValueOnce(conflict);
+      const id = "62afdb30-96c8-4efb-8766-60ee0864f0ea";
+      const url = method === "POST" ? listUrl : `${listUrl}/${id}`;
+      const request = new Request(url, {
+        method,
+        body: JSON.stringify({
+          title: "Test Spot",
+          slug: " Café__Test Spot ",
+          latitude: 50.45,
+          longitude: 30.52,
+        }),
+      });
+
+      const response =
+        method === "POST"
+          ? await POST(request)
+          : await PATCH(request, { params: Promise.resolve({ id }) });
+
+      expect(mocks.query.mock.calls[0][1]).toContain("cafe-test-spot");
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({
+        error: {
+          code: "CONFLICT",
+          details: [{ field: "slug", message: "Slug is already in use" }],
+        },
+      });
+    },
+  );
 
   it("applies bounds without narrowing results by status", async () => {
     const response = await GET(new Request(`${listUrl}?bbox=51,50,31,30`));
