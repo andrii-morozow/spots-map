@@ -127,12 +127,8 @@ describe("admin spot form pages", () => {
     const user = userEvent.setup();
     render(await NewSpotPage());
 
-    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(
-      "North Point Skatepark",
-    );
-    expect(screen.getByRole("textbox", { name: "Slug" })).toHaveValue(
-      "north-point-skatepark",
-    );
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Berest");
+    expect(screen.getByRole("textbox", { name: "Slug" })).toHaveValue("berest");
     expect(screen.getByRole("textbox", { name: /^Spot types/ })).toHaveValue(
       "rail",
     );
