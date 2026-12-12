@@ -63,6 +63,19 @@ describe("admin access", () => {
     expect(mocks.listAdminSpots).toHaveBeenCalledOnce();
   });
 
+  it("uses the purple error style for a failed spot list query", async () => {
+    mocks.listAdminSpots.mockRejectedValueOnce(
+      new Error("Database unavailable"),
+    );
+    render(await AdminExplorerLayout({ children: await AdminPage() }));
+
+    const alert = within(screen.getByRole("complementary")).getByRole("alert");
+    expect(alert).toHaveTextContent(
+      "Spots could not be loaded. Check the database setup and try again.",
+    );
+    expect(alert).toHaveClass("text-error");
+  });
+
   it("denies unlisted users before loading spots", async () => {
     mocks.requireAdmin.mockResolvedValue({
       ok: false,

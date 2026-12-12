@@ -13,7 +13,7 @@ export default function AdminError({
   return (
     <section className="flex justify-center p-6 text-center">
       <div className="max-w-md space-y-4">
-        <h2 className="text-xl font-semibold">
+        <h2 className="text-xl font-semibold text-error">
           We couldn’t open the admin page
         </h2>
         <p className="text-muted-foreground">

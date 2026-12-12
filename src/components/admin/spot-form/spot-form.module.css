@@ -41,6 +41,10 @@
   }
 }
 
+.form :is([aria-invalid="true"], [data-invalid="true"]) {
+  --form-control-outline: var(--error);
+}
+
 .form
   :is(
     [data-slot="input"],
@@ -58,6 +62,6 @@
     [data-slot="select-trigger"]
   ):is(:focus-visible, [aria-invalid="true"]),
 .form [data-invalid]:is([data-invalid="true"], :has(input:focus-visible)) {
-  border: 2px solid var(--ring);
+  border: 2px solid var(--form-control-outline, var(--ring));
   outline: none;
 }

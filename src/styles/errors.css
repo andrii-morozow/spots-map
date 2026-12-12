@@ -1,0 +1,7 @@
+:root {
+  --error: #a78bfa;
+}
+
+.text-error {
+  color: var(--error);
+}

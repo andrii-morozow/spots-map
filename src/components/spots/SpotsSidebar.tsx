@@ -28,7 +28,7 @@ export function SpotsSidebarContent({
   }
   if (state === "error") {
     return (
-      <p role="alert" className="p-6 text-sm text-destructive">
+      <p role="alert" className="p-6 text-sm text-error">
         {errorMessage ?? "Spots could not be loaded. Please try again."}
       </p>
     );

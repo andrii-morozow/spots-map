@@ -27,7 +27,7 @@ export function AdminAccessMessage({
         </div>
       )}
       <div className="max-w-md space-y-4">
-        <Heading className="text-2xl font-semibold">
+        <Heading className="text-2xl font-semibold text-error">
           {unavailable
             ? "Admin is temporarily unavailable"
             : "Admin access required"}

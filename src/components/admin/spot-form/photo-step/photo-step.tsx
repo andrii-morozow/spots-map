@@ -99,7 +99,7 @@ export function PhotoStep({
         </div>
       )}
       {message && (
-        <p id="photo-error" role="alert" className="text-sm text-destructive">
+        <p id="photo-error" role="alert" className="text-sm text-error">
           {message}
         </p>
       )}

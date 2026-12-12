@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { ClerkProvider } from "@clerk/nextjs";
 import { Inter } from "next/font/google";
 import "../styles/global.css";
+import "../styles/errors.css";
 
 export const metadata: Metadata = {
   title: "Spots Map",
@@ -24,7 +25,7 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${inter.className} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
+      <body className="flex min-h-full flex-col">
         <ClerkProvider>{children}</ClerkProvider>
       </body>
     </html>

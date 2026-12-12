@@ -323,17 +323,14 @@ export function SpotForm(props: SpotFormProps) {
                 </div>
               </div>
               {showErrors && !preview && errors.length > 0 && (
-                <ul
-                  id="step-errors"
-                  className="space-y-1 text-sm text-destructive"
-                >
+                <ul id="step-errors" className="space-y-1 text-sm text-error">
                   {errors.map((error) => (
                     <li key={error}>{error}</li>
                   ))}
                 </ul>
               )}
               {saveError && (
-                <p role="alert" className="text-sm text-destructive">
+                <p role="alert" className="text-sm text-error">
                   {saveError}
                 </p>
               )}

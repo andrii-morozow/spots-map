@@ -58,7 +58,7 @@ export function AdminSpotActions(props: Props) {
         </Button>
       )}
       {error && (
-        <p role="alert" className="basis-full text-sm text-destructive">
+        <p role="alert" className="basis-full text-sm text-error">
           {error}
         </p>
       )}
