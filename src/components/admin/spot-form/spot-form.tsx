@@ -29,6 +29,7 @@ import { persistSpot, saveSpot } from "./spot-form.submit";
 import { toSpotFormValues, toSpotMetadata } from "./spot-form.utils";
 
 type Step = 1 | 2 | 3;
+const finalStep = 3;
 const emptyValues: SpotFormValues = {
   title: "",
   description: "",
@@ -50,10 +51,12 @@ const emptyValues: SpotFormValues = {
   slug: "",
 };
 
-const previewValues =
-  process.env.NODE_ENV === "development"
-    ? { ...emptyValues, ...spotFormDemoValues }
-    : emptyValues;
+const demoValues: SpotFormValues = {
+  ...emptyValues,
+  ...spotFormDemoValues,
+  slug: normalizeSpotSlug(spotFormDemoValues.title),
+  spotTypesText: spotFormDemoValues.spotTypes.join(", "),
+};
 
 export function SpotForm(props: SpotFormProps) {
   const router = useRouter();
@@ -65,14 +68,13 @@ export function SpotForm(props: SpotFormProps) {
   const preview = props.mode === undefined || props.mode === "preview";
   const panelRef = useRef<HTMLElement>(null);
   const slugEdited = useRef(false);
-  const finalStep = preview ? 3 : 2;
   const validationSchema = preview ? spotFormSchema : metadataFormSchema;
   const detailsValidation = preview ? detailsSchema : metadataDetailsSchema;
   const initialValues =
     props.mode === "edit"
       ? props.initialValues
-      : preview
-        ? previewValues
+      : process.env.NODE_ENV === "development"
+        ? demoValues
         : emptyValues;
 
   useEffect(() => {
@@ -105,7 +107,9 @@ export function SpotForm(props: SpotFormProps) {
       if (props.mode === "create") {
         startNavigation(() => router.replace(`/admin/spots/${spot.id}/edit`));
       } else {
-        helpers.resetForm({ values: toSpotFormValues(input) });
+        helpers.resetForm({
+          values: { ...toSpotFormValues(input), photos: values.photos },
+        });
         setShowErrors(false);
         setSaved(true);
         router.refresh();
@@ -127,15 +131,13 @@ export function SpotForm(props: SpotFormProps) {
   });
   const formData = formik.values;
 
-  const photosValid = hasRequiredPhotos(formData);
+  const photosValid = !preview || hasRequiredPhotos(formData);
   const errors =
     step === 1
       ? getDetailsErrors(formData, detailsValidation)
       : step === 2
         ? getRatingErrors(formData)
-        : photosValid
-          ? []
-          : ["Add at least one photo."];
+        : [];
 
   const detailsValid = hasRequiredDetails(formData, detailsValidation);
   const ratingsValid = hasRequiredRatings(formData);
@@ -195,7 +197,7 @@ export function SpotForm(props: SpotFormProps) {
       setStep(2);
       return;
     }
-    if (step !== finalStep || (preview && !photosValid)) return;
+    if (step !== finalStep || !photosValid) return;
 
     formik.handleSubmit(event);
   };
@@ -265,12 +267,19 @@ export function SpotForm(props: SpotFormProps) {
                     errors={showErrors ? formik.errors : {}}
                   />
                 ) : (
-                  <PhotoStep
-                    photos={formData.photos}
-                    invalid={showErrors && !photosValid}
-                    addPhotos={addPhotos}
-                    removePhoto={removePhoto}
-                  />
+                  <>
+                    {!preview && (
+                      <p className="text-sm text-muted-foreground">
+                        Optional photos for local preview.
+                      </p>
+                    )}
+                    <PhotoStep
+                      photos={formData.photos}
+                      invalid={showErrors && !photosValid}
+                      addPhotos={addPhotos}
+                      removePhoto={removePhoto}
+                    />
+                  </>
                 )}
               </div>
               <div className="space-y-3">

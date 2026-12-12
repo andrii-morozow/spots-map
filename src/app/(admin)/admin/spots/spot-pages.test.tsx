@@ -122,6 +122,34 @@ describe("admin spot form pages", () => {
     expect(mocks.getSpot).toHaveBeenCalledWith(id);
   });
 
+  it("prefills the development create wizard and lets admins reach the photo step", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    const user = userEvent.setup();
+    render(await NewSpotPage());
+
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(
+      "North Point Skatepark",
+    );
+    expect(screen.getByRole("textbox", { name: "Slug" })).toHaveValue(
+      "north-point-skatepark",
+    );
+    expect(screen.getByRole("textbox", { name: /^Spot types/ })).toHaveValue(
+      "rail",
+    );
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Step 2/3")).toBeVisible();
+    expect(
+      within(screen.getByRole("group", { name: "Difficulty" })).getByRole(
+        "radio",
+        { name: "2" },
+      ),
+    ).toBeChecked();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Step 3/3")).toBeVisible();
+    expect(screen.getByLabelText("Choose photos")).toBeInTheDocument();
+    expect(mocks.fetch).not.toHaveBeenCalled();
+  });
+
   it("creates a blank draft through the wizard and opens its edit page", async () => {
     const user = userEvent.setup();
     const save = Promise.withResolvers<Response>();
@@ -162,6 +190,9 @@ describe("admin spot form pages", () => {
     await user.clear(latitude);
     await user.type(latitude, "50.45012345");
     await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(screen.getByText("Step 3/3")).toBeVisible();
+    expect(screen.getByLabelText("Choose photos")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create spot" }));
     expect(
       await screen.findByRole("button", { name: "Saving…" }),
@@ -213,13 +244,14 @@ describe("admin spot form pages", () => {
     await user.keyboard("{ArrowDown}{Home}{ArrowDown}{Enter}");
     expect(status).toHaveTextContent("published");
     await user.click(screen.getByRole("button", { name: "Next" }));
-    await user.click(screen.getByRole("button", { name: "Create spot" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
     for (const label of ["Difficulty", "Access", "Run-up", "Landing"]) {
       expect(screen.getByRole("group", { name: label })).toHaveAttribute(
         "aria-invalid",
         "true",
       );
     }
+    expect(screen.queryByLabelText("Choose photos")).not.toBeInTheDocument();
     expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
@@ -273,6 +305,12 @@ describe("admin spot form pages", () => {
     await user.keyboard("{ArrowDown}{End}{Enter}");
     expect(status).toHaveTextContent("archived");
     await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.upload(
+      screen.getByLabelText("Choose photos"),
+      new File(["photo"], "plaza.png", { type: "image/png" }),
+    );
+    expect(await screen.findByAltText("Spot photo 1")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Temporary database error",
@@ -280,16 +318,19 @@ describe("admin spot form pages", () => {
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Saved");
+    expect(screen.getByAltText("Spot photo 1")).toBeVisible();
     const [url, options] = mocks.fetch.mock.calls[1];
     expect(url).toBe(`/api/admin/spots/${id}/`);
     expect(options?.method).toBe("PATCH");
-    expect(JSON.parse(String(options?.body))).toMatchObject({
+    const body = JSON.parse(String(options?.body));
+    expect(body).toMatchObject({
       title: "Updated plaza",
       slug: "original-plaza",
       description: null,
       status: "archived",
       spotTypes: ["ledge", "rail"],
     });
+    expect(body).not.toHaveProperty("photos");
     expect(mocks.refresh).toHaveBeenCalledOnce();
     expect(mocks.replace).not.toHaveBeenCalled();
 

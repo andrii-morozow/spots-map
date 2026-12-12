@@ -1,15 +1,15 @@
 import type { SpotFormValues } from "@/components/admin/spot-form/spot-form.types";
 
 export const spotFormDemoValues = {
-  title: "North Point Skatepark",
-  description: "A spacious skate spot with rails and smooth concrete.",
-  latitude: "41.3851",
-  longitude: "2.1734",
-  city: "Barcelona",
-  country: "Spain",
+  title: "Berest",
+  description: "Neighborhood",
+  latitude: "50.45929372454699",
+  longitude: "30.41858948569431",
+  city: "Kyiv",
+  country: "Ukraine",
   spotTypes: ["rail"],
   difficulty: 2,
   access: 5,
-  runup: 3,
-  landing: 4,
+  runup: 5,
+  landing: 5,
 } satisfies Partial<SpotFormValues>;
