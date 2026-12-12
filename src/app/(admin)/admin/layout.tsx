@@ -20,7 +20,7 @@ export default async function AdminExplorerLayout({
 }) {
   if (!process.env.ADMIN_USER_ID) return <AdminAccessMessage unavailable />;
 
-  const access = await requireAdmin();
+  const access = await requireAdmin("page");
   if (!access.ok) return <AdminAccessMessage />;
 
   return (

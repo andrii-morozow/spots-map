@@ -9,7 +9,7 @@ export default async function AdminPage() {
     return <AdminAccessMessage unavailable inSidebar />;
   }
 
-  const access = await requireAdmin();
+  const access = await requireAdmin("page");
   if (!access.ok) {
     return <AdminAccessMessage inSidebar />;
   }

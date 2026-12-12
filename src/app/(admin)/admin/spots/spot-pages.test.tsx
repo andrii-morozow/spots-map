@@ -8,7 +8,7 @@ import EditSpotPage from "./[id]/edit/page";
 import NewSpotPage from "./new/page";
 
 const mocks = vi.hoisted(() => ({
-  requireAdmin: vi.fn(),
+  auth: vi.fn(),
   getSpot: vi.fn(),
   listSpots: vi.fn(),
   fetch: vi.fn<typeof fetch>(),
@@ -22,9 +22,8 @@ vi.mock("next/navigation", () => ({
     throw new Error("Not found");
   },
 }));
-vi.mock("@/server/auth/require-admin", () => ({
-  requireAdmin: mocks.requireAdmin,
-}));
+vi.mock("server-only", () => ({}));
+vi.mock("@clerk/nextjs/server", () => ({ auth: mocks.auth }));
 vi.mock("@/features/spots/server/spot.service", () => ({
   getAdminSpotById: mocks.getSpot,
   listAdminSpots: mocks.listSpots,
@@ -44,10 +43,7 @@ describe("admin spot form pages", () => {
     vi.resetAllMocks();
     vi.stubEnv("ADMIN_USER_ID", "user_admin");
     vi.stubGlobal("fetch", mocks.fetch);
-    mocks.requireAdmin.mockResolvedValue({
-      ok: true,
-      actor: { userId: "user_admin" },
-    });
+    mocks.auth.mockResolvedValue({ userId: "user_admin" });
   });
 
   afterEach(() => {
@@ -100,8 +96,21 @@ describe("admin spot form pages", () => {
     expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 
-  it("checks admin access before rendering the form or loading a spot", async () => {
-    mocks.requireAdmin.mockResolvedValue({ ok: false });
+  it("redirects signed-out visitors before opening either form", async () => {
+    mocks.auth.mockResolvedValue({
+      userId: null,
+      redirectToSignIn: () => {
+        throw new Error("Redirect to Clerk sign-in");
+      },
+    });
+
+    await expect(NewSpotPage()).rejects.toThrow("Redirect to Clerk sign-in");
+    await expect(editPage()).rejects.toThrow("Redirect to Clerk sign-in");
+    expect(mocks.getSpot).not.toHaveBeenCalled();
+  });
+
+  it("denies non-admins before rendering the form or loading a spot", async () => {
+    mocks.auth.mockResolvedValue({ userId: "user_other" });
     const create = render(await NewSpotPage());
     expect(
       screen.getByRole("heading", { name: "Admin access required" }),

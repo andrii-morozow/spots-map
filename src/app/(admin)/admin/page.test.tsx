@@ -5,13 +5,15 @@ import AdminPage from "./page";
 import AdminExplorerLayout from "./layout";
 
 const mocks = vi.hoisted(() => ({
-  requireAdmin: vi.fn(),
+  auth: vi.fn(),
+  redirectToSignIn: vi.fn(() => {
+    throw new Error("Redirect to Clerk sign-in");
+  }),
   listAdminSpots: vi.fn(),
 }));
 
-vi.mock("@/server/auth/require-admin", () => ({
-  requireAdmin: mocks.requireAdmin,
-}));
+vi.mock("server-only", () => ({}));
+vi.mock("@clerk/nextjs/server", () => ({ auth: mocks.auth }));
 vi.mock("@clerk/nextjs", () => ({
   SignOutButton: ({ children }: { children: ReactNode }) => children,
 }));
@@ -29,9 +31,9 @@ describe("admin access", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("ADMIN_USER_ID", "user_admin");
-    mocks.requireAdmin.mockResolvedValue({
-      ok: true,
-      actor: { userId: "user_admin" },
+    mocks.auth.mockResolvedValue({
+      userId: "user_admin",
+      redirectToSignIn: mocks.redirectToSignIn,
     });
     mocks.listAdminSpots.mockResolvedValue(
       ["draft", "published", "archived"].map((status) => ({
@@ -59,8 +61,21 @@ describe("admin access", () => {
     expect(sidebar.getByText("Spot published")).toBeVisible();
     expect(sidebar.getByText("Spot archived")).toBeVisible();
     expect(screen.getByRole("region", { name: "Map" })).toBeVisible();
-    expect(mocks.requireAdmin).toHaveBeenCalledTimes(2);
+    expect(mocks.redirectToSignIn).not.toHaveBeenCalled();
     expect(mocks.listAdminSpots).toHaveBeenCalledOnce();
+  });
+
+  it("redirects signed-out visitors before rendering the shell or loading spots", async () => {
+    mocks.auth.mockResolvedValue({
+      userId: null,
+      redirectToSignIn: mocks.redirectToSignIn,
+    });
+
+    await expect(AdminExplorerLayout({ children: null })).rejects.toThrow(
+      "Redirect to Clerk sign-in",
+    );
+    await expect(AdminPage()).rejects.toThrow("Redirect to Clerk sign-in");
+    expect(mocks.listAdminSpots).not.toHaveBeenCalled();
   });
 
   it("uses the purple error style for a failed spot list query", async () => {
@@ -77,15 +92,16 @@ describe("admin access", () => {
   });
 
   it("denies unlisted users before loading spots", async () => {
-    mocks.requireAdmin.mockResolvedValue({
-      ok: false,
-      status: 403,
-      error: { code: "FORBIDDEN", message: "Admin access required" },
+    mocks.auth.mockResolvedValue({
+      userId: "user_other",
+      redirectToSignIn: mocks.redirectToSignIn,
     });
     render(await AdminExplorerLayout({ children: await AdminPage() }));
     expect(
       screen.getByRole("heading", { name: "Admin access required" }),
     ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeVisible();
+    expect(mocks.redirectToSignIn).not.toHaveBeenCalled();
     expect(
       screen.queryByRole("region", { name: "Map" }),
     ).not.toBeInTheDocument();
@@ -99,6 +115,8 @@ describe("admin access", () => {
   it("shows unavailable when admin configuration is missing", async () => {
     vi.stubEnv("ADMIN_USER_ID", undefined);
     render(await AdminExplorerLayout({ children: await AdminPage() }));
+    expect(mocks.auth).not.toHaveBeenCalled();
+    expect(mocks.listAdminSpots).not.toHaveBeenCalled();
     expect(
       screen.getByRole("heading", { name: "Admin is temporarily unavailable" }),
     ).toBeInTheDocument();

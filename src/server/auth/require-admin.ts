@@ -16,10 +16,14 @@ type AdminResult =
       };
     };
 
-export async function requireAdmin(): Promise<AdminResult> {
-  const { userId } = await auth();
+export async function requireAdmin(
+  context: "api" | "page" = "api",
+): Promise<AdminResult> {
+  const { userId, redirectToSignIn } = await auth();
 
   if (!userId) {
+    if (context === "page") return redirectToSignIn();
+
     return {
       ok: false,
       status: 401,

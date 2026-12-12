@@ -16,7 +16,7 @@ export default async function EditSpotPage({
   if (!process.env.ADMIN_USER_ID)
     return <AdminAccessMessage unavailable inSidebar />;
 
-  const access = await requireAdmin();
+  const access = await requireAdmin("page");
   if (!access.ok) return <AdminAccessMessage inSidebar />;
 
   const id = spotIdSchema.safeParse((await params).id);

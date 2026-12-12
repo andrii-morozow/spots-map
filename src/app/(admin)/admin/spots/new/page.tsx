@@ -8,7 +8,7 @@ export default async function NewSpotPage() {
   if (!process.env.ADMIN_USER_ID)
     return <AdminAccessMessage unavailable inSidebar />;
 
-  const access = await requireAdmin();
+  const access = await requireAdmin("page");
   if (!access.ok) return <AdminAccessMessage inSidebar />;
 
   return <SpotForm mode="create" />;
