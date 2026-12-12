@@ -7,10 +7,21 @@ import {
   ValidationError,
   type AnyObjectSchema,
 } from "yup";
-import { spotTypes, sportTypes } from "@/constants/spot";
+import {
+  spotStatuses,
+  spotTypes,
+  sportTypes,
+  type SpotStatus,
+} from "@/constants/spot";
 import type { Rating, SpotType, SportType } from "@/types/spot";
 import { ratings } from "@/constants/spot-ratings";
+import { normalizeSpotSlug } from "@/features/spots/spot.schemas";
 import type { SpotFormValues } from "./spot-form.types";
+
+type SpotValidationSchema = Pick<
+  AnyObjectSchema,
+  "validateSync" | "isValidSync"
+>;
 
 function coordinateSchema(label: string, min: number, max: number) {
   const message = `Enter ${label} between ${min} and ${max}, using a decimal point.`;
@@ -36,17 +47,46 @@ function ratingSchema(label: string) {
     });
 }
 
-const spotTypeList = array()
-  .of(
-    mixed<SpotType>()
-      .oneOf(spotTypes, "Choose a type.")
-      .required("Choose a type."),
-  )
-  .default([]);
-
-export const metadataDetailsSchema = object({
+const commonDetailsSchema = object({
   title: string().trim().required("Enter a name."),
+  latitude: coordinateSchema("latitude", -90, 90),
+  longitude: coordinateSchema("longitude", -180, 180),
+});
+
+export function parseTypeList(value: string) {
+  return [
+    ...new Set(
+      value
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+    ),
+  ];
+}
+
+function typeListSchema(options: readonly string[], label: string) {
+  return string().test(
+    "supported-types",
+    `Use supported ${label}: ${options.join(", ")}.`,
+    (value) =>
+      parseTypeList(value ?? "").every((item) => options.includes(item)),
+  );
+}
+
+export const metadataDetailsSchema = commonDetailsSchema.shape({
+  slug: string().test(
+    "slug",
+    "Enter a slug using letters a–z or numbers.",
+    (value) => Boolean(normalizeSpotSlug(value ?? "")),
+  ),
   city: string().trim(),
+  sportTypesText: typeListSchema(sportTypes, "sports"),
+  spotTypesText: typeListSchema(spotTypes, "spot types"),
+  status: mixed<SpotStatus>().oneOf(spotStatuses).required("Choose a status."),
+});
+
+export const detailsSchema = commonDetailsSchema.shape({
+  city: string().trim().required("Enter a city."),
   sportTypes: array()
     .of(
       mixed<SportType>()
@@ -54,14 +94,15 @@ export const metadataDetailsSchema = object({
         .required(),
     )
     .default([]),
-  spotTypes: spotTypeList,
-  latitude: coordinateSchema("latitude", -90, 90),
-  longitude: coordinateSchema("longitude", -180, 180),
-});
-
-export const detailsSchema = metadataDetailsSchema.shape({
-  city: string().trim().required("Enter a city."),
-  spotTypes: spotTypeList.min(1, "Choose a type.").required("Choose a type."),
+  spotTypes: array()
+    .of(
+      mixed<SpotType>()
+        .oneOf(spotTypes, "Choose a type.")
+        .required("Choose a type."),
+    )
+    .default([])
+    .min(1, "Choose a type.")
+    .required("Choose a type."),
 });
 
 export const ratingsSchema = object({
@@ -86,7 +127,10 @@ export const spotFormSchema = detailsSchema
 
 export const metadataFormSchema = metadataDetailsSchema.concat(ratingsSchema);
 
-function getValidationError(schema: AnyObjectSchema, values: SpotFormValues) {
+function getValidationError(
+  schema: SpotValidationSchema,
+  values: SpotFormValues,
+) {
   try {
     schema.validateSync(values, { abortEarly: false });
     return null;
@@ -98,7 +142,7 @@ function getValidationError(schema: AnyObjectSchema, values: SpotFormValues) {
 
 export function getInitialErrors(
   values: SpotFormValues,
-  schema: AnyObjectSchema = spotFormSchema,
+  schema: SpotValidationSchema = spotFormSchema,
 ) {
   const error = getValidationError(schema, values);
   return error ? yupToFormErrors<SpotFormValues>(error) : {};
@@ -106,7 +150,7 @@ export function getInitialErrors(
 
 export function getDetailsErrors(
   values: SpotFormValues,
-  schema: AnyObjectSchema = detailsSchema,
+  schema: SpotValidationSchema = detailsSchema,
 ): string[] {
   const errors = getValidationError(schema, values)?.inner ?? [];
   return [
@@ -126,7 +170,7 @@ export function getRatingErrors(values: SpotFormValues): string[] {
 
 export function hasRequiredDetails(
   values: SpotFormValues,
-  schema: AnyObjectSchema = detailsSchema,
+  schema: SpotValidationSchema = detailsSchema,
 ) {
   return schema.isValidSync(values);
 }

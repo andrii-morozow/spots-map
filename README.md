@@ -27,7 +27,7 @@ points to `src/` and is shared by TypeScript, Next.js, and Vitest.
 | ------------------------ | ---------------------------------------------- |
 | `/`                      | Redirects to the public landing page at `/map` |
 | `/admin`                 | Protected SpotsExplorer for managing spots     |
-| `/admin/spots/new`       | Create a draft spot                            |
+| `/admin/spots/new`       | Create a spot                                  |
 | `/admin/spots/[id]/edit` | Edit a saved spot                              |
 | `/spots/[slug]`          | Published spot details (planned in Sprint 7)   |
 

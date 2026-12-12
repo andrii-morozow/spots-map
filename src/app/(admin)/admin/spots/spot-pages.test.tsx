@@ -131,6 +131,24 @@ describe("admin spot form pages", () => {
     const title = screen.getByRole("textbox", { name: "Name" });
     expect(title).toHaveValue("");
     await user.type(title, "Café Corner");
+    const slug = screen.getByRole("textbox", { name: "Slug" });
+    expect(slug).toHaveValue("cafe-corner");
+    await user.clear(slug);
+    await user.type(slug, "North_Corner");
+    await user.type(title, " Updated");
+    expect(slug).toHaveValue("North_Corner");
+    await user.type(
+      screen.getByRole("textbox", { name: "Description" }),
+      "  A low concrete ledge.  ",
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /^Sport types/ }),
+      "skate, bmx, skate",
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /^Spot types/ }),
+      "ledge, rail,  ledge, ",
+    );
     const latitude = screen.getByRole("textbox", { name: "Latitude" });
     await user.type(latitude, "90.1");
     await user.type(
@@ -154,17 +172,55 @@ describe("admin spot form pages", () => {
     expect(options?.method).toBe("POST");
     const body = JSON.parse(String(options?.body));
     expect(body).toMatchObject({
-      slug: "cafe-corner",
+      title: "Café Corner Updated",
+      slug: "north-corner",
+      description: "A low concrete ledge.",
+      sportTypes: ["skate", "bmx"],
+      spotTypes: ["ledge", "rail"],
       status: "draft",
       latitude: 50.45012345,
       city: null,
     });
     expect(body).not.toHaveProperty("photos");
+    expect(body).not.toHaveProperty("spotTypesText");
+    expect(body).not.toHaveProperty("sportTypesText");
 
     save.resolve(Response.json({ data: { id } }, { status: 201 }));
     await waitFor(() => {
       expect(mocks.replace).toHaveBeenCalledWith(`/admin/spots/${id}/edit`);
     });
+  });
+
+  it("blocks unsupported types and requires the four ratings when publishing", async () => {
+    const user = userEvent.setup();
+    render(await NewSpotPage());
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Name" }),
+      "North Plaza",
+    );
+    await user.type(screen.getByRole("textbox", { name: "Latitude" }), "0");
+    await user.type(screen.getByRole("textbox", { name: "Longitude" }), "0");
+    const spotTypes = screen.getByRole("textbox", { name: /^Spot types/ });
+    await user.type(spotTypes, "unknown");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(spotTypes).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByText(/^Use supported spot types/)).toBeVisible();
+
+    await user.clear(spotTypes);
+    const status = screen.getByRole("combobox", { name: "Status" });
+    status.focus();
+    await user.keyboard("{ArrowDown}{Home}{ArrowDown}{Enter}");
+    expect(status).toHaveTextContent("published");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Create spot" }));
+    for (const label of ["Difficulty", "Access", "Run-up", "Landing"]) {
+      expect(screen.getByRole("group", { name: label })).toHaveAttribute(
+        "aria-invalid",
+        "true",
+      );
+    }
+    expect(mocks.fetch).not.toHaveBeenCalled();
   });
 
   it("preserves input on a failed edit and reloads the saved metadata after a retry", async () => {
@@ -174,6 +230,7 @@ describe("admin spot form pages", () => {
       ...spotCreateSchema.parse({
         title: "Original plaza",
         slug: "original-plaza",
+        description: "Existing description",
         latitude: 50.45,
         longitude: 30.52,
         sportTypes: ["skate"],
@@ -197,8 +254,24 @@ describe("admin spot form pages", () => {
     const page = render(await editPage());
     const title = screen.getByRole("textbox", { name: "Name" });
     expect(title).toHaveValue("Original plaza");
+    expect(screen.getByRole("textbox", { name: /^Sport types/ })).toHaveValue(
+      "skate",
+    );
+    expect(screen.getByRole("textbox", { name: /^Spot types/ })).toHaveValue(
+      "ledge, rail",
+    );
+    const description = screen.getByRole("textbox", { name: "Description" });
+    expect(description).toHaveValue("Existing description");
+    await user.clear(description);
     await user.clear(title);
     await user.type(title, "Updated plaza");
+    expect(screen.getByRole("textbox", { name: "Slug" })).toHaveValue(
+      "original-plaza",
+    );
+    const status = screen.getByRole("combobox", { name: "Status" });
+    status.focus();
+    await user.keyboard("{ArrowDown}{End}{Enter}");
+    expect(status).toHaveTextContent("archived");
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -213,6 +286,8 @@ describe("admin spot form pages", () => {
     expect(JSON.parse(String(options?.body))).toMatchObject({
       title: "Updated plaza",
       slug: "original-plaza",
+      description: null,
+      status: "archived",
       spotTypes: ["ledge", "rail"],
     });
     expect(mocks.refresh).toHaveBeenCalledOnce();
@@ -222,6 +297,9 @@ describe("admin spot form pages", () => {
     render(await editPage());
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(
       "Updated plaza",
+    );
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent(
+      "archived",
     );
   });
 });

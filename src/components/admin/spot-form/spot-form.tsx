@@ -6,6 +6,7 @@ import { useFormik, type FormikHelpers } from "formik";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { normalizeSpotSlug } from "@/features/spots/spot.schemas";
 import { DetailsStep } from "./details-step/details-step";
 import { RateStep } from "./rate-step/rate-step";
 import { PhotoStep } from "./photo-step/photo-step";
@@ -39,6 +40,8 @@ const emptyValues: SpotFormValues = {
   country: "",
   sportTypes: [],
   spotTypes: [],
+  sportTypesText: "",
+  spotTypesText: "",
   difficulty: null,
   access: null,
   runup: null,
@@ -61,6 +64,7 @@ export function SpotForm(props: SpotFormProps) {
   const [navigating, startNavigation] = useTransition();
   const preview = props.mode === undefined || props.mode === "preview";
   const panelRef = useRef<HTMLElement>(null);
+  const slugEdited = useRef(false);
   const finalStep = preview ? 3 : 2;
   const validationSchema = preview ? spotFormSchema : metadataFormSchema;
   const detailsValidation = preview ? detailsSchema : metadataDetailsSchema;
@@ -139,6 +143,20 @@ export function SpotForm(props: SpotFormProps) {
     key: K,
     value: SpotFormValues[K],
   ) => {
+    if (key === "slug") slugEdited.current = true;
+    if (
+      props.mode === "create" &&
+      key === "title" &&
+      typeof value === "string" &&
+      !slugEdited.current
+    ) {
+      void formik.setValues((values) => ({
+        ...values,
+        title: value,
+        slug: normalizeSpotSlug(value),
+      }));
+      return;
+    }
     void formik.setFieldValue(key, value);
   };
 
@@ -238,7 +256,7 @@ export function SpotForm(props: SpotFormProps) {
                     formData={formData}
                     updateField={updateField}
                     errors={showErrors ? formik.errors : {}}
-                    requireCityAndType={preview}
+                    preview={preview}
                   />
                 ) : step === 2 ? (
                   <RateStep

@@ -10,6 +10,8 @@ export type SpotFormValues = Omit<
   address: string;
   city: string;
   country: string;
+  sportTypesText: string;
+  spotTypesText: string;
   photos: string[];
 };
 

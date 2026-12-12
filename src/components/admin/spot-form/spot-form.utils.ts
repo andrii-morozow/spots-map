@@ -3,26 +3,31 @@ import {
   spotCreateSchema,
   type SpotCreateInput,
 } from "@/features/spots/spot.schemas";
-import { spotFormSchema } from "./spot-form.validation";
+import { parseTypeList, spotFormSchema } from "./spot-form.validation";
 import type { SpotFormValues } from "./spot-form.types";
 
 export function toSpotInput(values: SpotFormValues): SpotCreateInput {
   spotFormSchema.validateSync(values, { abortEarly: false });
-  return toSpotMetadata(values);
+  return toSpotMetadata({
+    ...values,
+    slug: values.slug.trim() || normalizeSpotSlug(values.title) || "spot",
+    sportTypesText: values.sportTypes.join(", "),
+    spotTypesText: values.spotTypes.join(", "),
+  });
 }
 
 export function toSpotMetadata(values: SpotFormValues): SpotCreateInput {
   return spotCreateSchema.parse({
     title: values.title.trim(),
-    slug: values.slug.trim() || normalizeSpotSlug(values.title) || "spot",
+    slug: values.slug,
     description: values.description.trim() || null,
     latitude: Number(values.latitude),
     longitude: Number(values.longitude),
     address: values.address.trim() || null,
     city: values.city.trim() || null,
     country: values.country.trim() || null,
-    sportTypes: [...values.sportTypes],
-    spotTypes: [...values.spotTypes],
+    sportTypes: parseTypeList(values.sportTypesText),
+    spotTypes: parseTypeList(values.spotTypesText),
     difficulty: values.difficulty,
     access: values.access,
     runup: values.runup,
@@ -43,6 +48,8 @@ export function toSpotFormValues(spot: SpotCreateInput): SpotFormValues {
     country: spot.country ?? "",
     sportTypes: spot.sportTypes,
     spotTypes: spot.spotTypes,
+    sportTypesText: spot.sportTypes.join(", "),
+    spotTypesText: spot.spotTypes.join(", "),
     difficulty: spot.difficulty,
     access: spot.access,
     runup: spot.runup,

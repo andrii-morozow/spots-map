@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FormikErrors } from "formik";
 import styles from "./details-step.module.css";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -11,14 +12,16 @@ import {
 } from "@/components/ui/select";
 import { Field } from "../field/field";
 import type { SpotFormValues, UpdateSpotField } from "../spot-form.types";
-import { spotTypes } from "@/constants/spot";
+import { spotStatuses, spotTypes } from "@/constants/spot";
 
 type DetailsStepProps = {
   formData: SpotFormValues;
   updateField: UpdateSpotField;
   errors: FormikErrors<SpotFormValues>;
-  requireCityAndType?: boolean;
+  preview: boolean;
 };
+
+const selectClassName = "h-10 w-full bg-transparent px-4 text-base capitalize";
 
 function formatCoordinate(value: string, limit: number) {
   const number = Number(value);
@@ -32,7 +35,7 @@ export function DetailsStep({
   formData,
   updateField,
   errors,
-  requireCityAndType = true,
+  preview,
 }: DetailsStepProps) {
   const [editingCoordinate, setEditingCoordinate] = useState<
     "latitude" | "longitude" | null
@@ -50,31 +53,110 @@ export function DetailsStep({
           placeholder="North Point Skatepark"
         />
       </Field>
-      <Field required={requireCityAndType} label="Type" htmlFor="spot-type">
-        <Select
-          required={requireCityAndType}
-          value={formData.spotTypes[0] ?? ""}
-          onValueChange={(value) => {
-            const type = spotTypes.find((option) => option === value);
-            if (type) updateField("spotTypes", [type]);
-          }}
-        >
-          <SelectTrigger
-            id="spot-type"
-            aria-invalid={Boolean(errors.spotTypes)}
-            className="h-10 w-full bg-transparent px-4 text-base capitalize"
+      {preview ? (
+        <Field required label="Type" htmlFor="spot-type">
+          <Select
+            required
+            value={formData.spotTypes[0] ?? ""}
+            onValueChange={(value) => {
+              const type = spotTypes.find((option) => option === value);
+              if (type) updateField("spotTypes", [type]);
+            }}
           >
-            <SelectValue placeholder="Choose type" />
-          </SelectTrigger>
-          <SelectContent>
-            {spotTypes.map((option) => (
-              <SelectItem key={option} value={option} className="capitalize">
-                {option}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Field>
+            <SelectTrigger
+              id="spot-type"
+              aria-invalid={Boolean(errors.spotTypes)}
+              className={selectClassName}
+            >
+              <SelectValue placeholder="Choose type" />
+            </SelectTrigger>
+            <SelectContent>
+              {spotTypes.map((option) => (
+                <SelectItem key={option} value={option} className="capitalize">
+                  {option}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Field>
+      ) : (
+        <>
+          <Field required label="Slug" htmlFor="slug">
+            <Input
+              id="slug"
+              required
+              autoCapitalize="none"
+              spellCheck={false}
+              aria-invalid={Boolean(errors.slug)}
+              value={formData.slug}
+              onChange={(event) => updateField("slug", event.target.value)}
+            />
+          </Field>
+          <Field label="Description" htmlFor="description">
+            <Textarea
+              id="description"
+              value={formData.description}
+              onChange={(event) =>
+                updateField("description", event.target.value)
+              }
+            />
+          </Field>
+          <Field
+            label="Sport types"
+            htmlFor="sport-types"
+            hint="Comma-separated"
+          >
+            <Input
+              id="sport-types"
+              aria-invalid={Boolean(errors.sportTypesText)}
+              value={formData.sportTypesText}
+              placeholder="skate, bmx"
+              onChange={(event) =>
+                updateField("sportTypesText", event.target.value)
+              }
+            />
+          </Field>
+          <Field label="Spot types" htmlFor="spot-types" hint="Comma-separated">
+            <Input
+              id="spot-types"
+              aria-invalid={Boolean(errors.spotTypesText)}
+              value={formData.spotTypesText}
+              placeholder="rail, ledge"
+              onChange={(event) =>
+                updateField("spotTypesText", event.target.value)
+              }
+            />
+          </Field>
+          <Field required label="Status" htmlFor="status">
+            <Select
+              value={formData.status}
+              onValueChange={(value) => {
+                const status = spotStatuses.find((option) => option === value);
+                if (status) updateField("status", status);
+              }}
+            >
+              <SelectTrigger
+                id="status"
+                aria-invalid={Boolean(errors.status)}
+                className={selectClassName}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {spotStatuses.map((status) => (
+                  <SelectItem
+                    key={status}
+                    value={status}
+                    className="capitalize"
+                  >
+                    {status}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </>
+      )}
 
       <Field label="Address" htmlFor="address">
         <Input
@@ -93,11 +175,11 @@ export function DetailsStep({
             placeholder="Spain"
           />
         </Field>
-        <Field required={requireCityAndType} label="City" htmlFor="city">
+        <Field required={preview} label="City" htmlFor="city">
           <Input
             id="city"
             aria-invalid={Boolean(errors.city)}
-            required={requireCityAndType}
+            required={preview}
             value={formData.city}
             onChange={(event) => updateField("city", event.target.value)}
             placeholder="Barcelona"
