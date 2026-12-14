@@ -2,6 +2,23 @@ import "server-only";
 
 import { DrizzleQueryError } from "drizzle-orm";
 import postgres from "postgres";
+import type { ZodError } from "zod";
+
+export function invalidSpotFiltersResponse(error: ZodError) {
+  return Response.json(
+    {
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid spot filters",
+        details: error.issues.map((issue) => ({
+          field: issue.path.join(".") || "_root",
+          message: issue.message,
+        })),
+      },
+    },
+    { status: 400 },
+  );
+}
 
 export function spotErrorResponse(error: unknown): Response {
   const databaseError =

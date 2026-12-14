@@ -50,4 +50,32 @@ export const adminSpotListQuerySchema = spotListQuerySchema.extend({
   status: z.enum(spotStatuses).optional(),
 });
 
+const maxPublicSpanDegrees = 5;
+
+export const publicSpotListQuerySchema = spotListQuerySchema.extend({
+  bbox: bboxSchema.refine(
+    ({ north, south, east, west }) =>
+      north - south <= maxPublicSpanDegrees &&
+      east - west <= maxPublicSpanDegrees,
+    {
+      message: `Public bounds cannot exceed ${maxPublicSpanDegrees} degrees per axis`,
+    },
+  ),
+});
+
+export function parseSpotListQuery<T extends z.ZodObject>(
+  schema: T,
+  searchParams: URLSearchParams,
+) {
+  const filters = Object.fromEntries(
+    Object.keys(schema.shape).map((field) => {
+      const values = searchParams.getAll(field);
+      // Preserve duplicates so the single-value schemas reject them.
+      return [field, values.length > 1 ? values : values[0]];
+    }),
+  );
+  return z.safeParse(schema, filters);
+}
+
 export type AdminSpotListQuery = z.infer<typeof adminSpotListQuerySchema>;
+export type PublicSpotListQuery = z.infer<typeof publicSpotListQuerySchema>;

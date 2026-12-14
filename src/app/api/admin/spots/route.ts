@@ -3,8 +3,14 @@ import {
   createSpot,
   listAdminSpots,
 } from "@/features/spots/server/spot.service";
-import { spotErrorResponse } from "@/features/spots/server/spot-error-response";
-import { adminSpotListQuerySchema } from "@/features/spots/spot-list.schemas";
+import {
+  invalidSpotFiltersResponse,
+  spotErrorResponse,
+} from "@/features/spots/server/spot-error-response";
+import {
+  adminSpotListQuerySchema,
+  parseSpotListQuery,
+} from "@/features/spots/spot-list.schemas";
 import { spotCreateSchema } from "@/features/spots/spot.schemas";
 
 export async function GET(request: Request) {
@@ -16,28 +22,10 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const filters = Object.fromEntries(
-      Object.keys(adminSpotListQuerySchema.shape).map((field) => {
-        const values = searchParams.getAll(field);
-        return [field, values.length > 1 ? values : values[0]];
-      }),
-    );
-    const result = adminSpotListQuerySchema.safeParse(filters);
+    const result = parseSpotListQuery(adminSpotListQuerySchema, searchParams);
 
     if (!result.success) {
-      return Response.json(
-        {
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid spot filters",
-            details: result.error.issues.map((issue) => ({
-              field: issue.path.join(".") || "_root",
-              message: issue.message,
-            })),
-          },
-        },
-        { status: 400 },
-      );
+      return invalidSpotFiltersResponse(result.error);
     }
 
     const spots = await listAdminSpots(result.data);
