@@ -36,6 +36,25 @@ Sprint 8 will render the public SpotsExplorer at `/`.
 The admin routes share one explorer layout. The spot list and the create and
 edit wizards render in its sidebar alongside the map area.
 
+### Public spot list API
+
+`GET /api/spots` returns published spots without requiring sign-in.
+
+```text
+/api/spots?bbox=51,50,31,30&sport=skate&type=rail&difficulty=2&city=Kyiv
+```
+
+The required `bbox` uses inclusive `north,south,east,west` bounds. Each axis
+can span up to 5 degrees. Bounds crossing the antimeridian are unsupported.
+The optional `sport`, `type`, `difficulty`, and `city` filters work as in the
+admin API below. The public API ignores `status`. The endpoint returns HTTP
+400 if `bbox` is missing or a supported filter is invalid or repeated.
+
+The response contains `{ data: markers, meta: { truncated } }`. At 500 markers,
+`truncated` is true. Zoom in to request a smaller area. Each marker includes
+its ID, slug, title, coordinates, difficulty, sports, spot types and city.
+`thumbnailUrl` is null until public image delivery is available.
+
 ### Admin spot list API
 
 `GET /api/admin/spots` requires admin access and returns `{ data: spots }`.

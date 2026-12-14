@@ -1,1 +1,7 @@
-export type { Spot, Rating, SpotType, SportType } from "./spot";
+export type {
+  Spot,
+  PublicSpotMarker,
+  Rating,
+  SpotType,
+  SportType,
+} from "./spot";
