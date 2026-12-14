@@ -25,6 +25,33 @@ describe("admin spot API", () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
+  it.each([
+    ["GET", getById],
+    ["PATCH", PATCH],
+    ["DELETE", DELETE],
+  ] as const)(
+    "returns 404 for a missing spot on %s",
+    async (method, handler) => {
+      const id = "62afdb30-96c8-4efb-8766-60ee0864f0ea";
+      const request = new Request(`${listUrl}/${id}`, {
+        method,
+        body:
+          method === "PATCH"
+            ? JSON.stringify({ title: "Test Spot" })
+            : undefined,
+      });
+
+      const response = await handler(request, {
+        params: Promise.resolve({ id }),
+      });
+
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({
+        error: { code: "NOT_FOUND", message: "Spot not found" },
+      });
+    },
+  );
+
   it("lists all statuses when no filters are given", async () => {
     const response = await GET(new Request(listUrl));
 

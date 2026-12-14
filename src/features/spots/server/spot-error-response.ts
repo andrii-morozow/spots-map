@@ -4,6 +4,13 @@ import { DrizzleQueryError } from "drizzle-orm";
 import postgres from "postgres";
 import type { ZodError } from "zod";
 
+export function spotNotFoundResponse() {
+  return Response.json(
+    { error: { code: "NOT_FOUND", message: "Spot not found" } },
+    { status: 404 },
+  );
+}
+
 export function invalidSpotFiltersResponse(error: ZodError) {
   return Response.json(
     {

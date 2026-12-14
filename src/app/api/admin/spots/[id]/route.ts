@@ -5,7 +5,10 @@ import {
   getAdminSpotById,
   updateSpot,
 } from "@/features/spots/server/spot.service";
-import { spotErrorResponse } from "@/features/spots/server/spot-error-response";
+import {
+  spotErrorResponse,
+  spotNotFoundResponse,
+} from "@/features/spots/server/spot-error-response";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -44,17 +47,7 @@ export async function GET(_request: Request, context: RouteContext) {
 
     const spot = await getAdminSpotById(result.data);
 
-    if (!spot) {
-      return Response.json(
-        {
-          error: {
-            code: "NOT_FOUND",
-            message: "Spot not found",
-          },
-        },
-        { status: 404 },
-      );
-    }
+    if (!spot) return spotNotFoundResponse();
 
     return Response.json({ data: spot });
   } catch (error: unknown) {
@@ -130,17 +123,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 
     const updatedSpot = await updateSpot(idResult.data, bodyResult.data);
 
-    if (!updatedSpot) {
-      return Response.json(
-        {
-          error: {
-            code: "NOT_FOUND",
-            message: "Spot not found",
-          },
-        },
-        { status: 404 },
-      );
-    }
+    if (!updatedSpot) return spotNotFoundResponse();
 
     return Response.json({ data: updatedSpot });
   } catch (error: unknown) {
@@ -182,17 +165,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
 
     const archivedSpot = await archiveSpot(idResult.data);
 
-    if (!archivedSpot) {
-      return Response.json(
-        {
-          error: {
-            code: "NOT_FOUND",
-            message: "Spot not found",
-          },
-        },
-        { status: 404 },
-      );
-    }
+    if (!archivedSpot) return spotNotFoundResponse();
 
     return Response.json({ data: archivedSpot });
   } catch (error: unknown) {
