@@ -29,7 +29,7 @@ points to `src/` and is shared by TypeScript, Next.js, and Vitest.
 | `/admin`                 | Protected SpotsExplorer for managing spots     |
 | `/admin/spots/new`       | Create a spot                                  |
 | `/admin/spots/[id]/edit` | Edit a saved spot                              |
-| `/spots/[slug]`          | Published spot details (planned in Sprint 7)   |
+| `/spots/[slug]`          | Published spot detail page (planned)           |
 
 Sprint 8 will render the public SpotsExplorer at `/`.
 
@@ -54,6 +54,18 @@ The response contains `{ data: markers, meta: { truncated } }`. At 500 markers,
 `truncated` is true. Zoom in to request a smaller area. Each marker includes
 its ID, slug, title, coordinates, difficulty, sports, spot types and city.
 `thumbnailUrl` is null until public image delivery is available.
+
+### Public spot detail API
+
+`GET /api/spots/[slug]` returns `{ data: spot }` for a published spot. For
+example, `/api/spots/demo-kyiv-skate-spot` looks up the published demo spot.
+Missing, draft and archived spots all return the same HTTP 404 response.
+
+The detail includes the description, location, sports, spot types, all four
+ratings and an `images` array. Only uploaded, approved images with processing
+status `not_required` or `ready` appear. Images are ordered by sort order,
+then creation time, with ID as the tiebreaker. Each image contains `id`, `alt`,
+`width` and `height`. Spots without eligible images return `images: []`.
 
 ### Admin spot list API
 

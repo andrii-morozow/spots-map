@@ -1,6 +1,7 @@
 import { drizzle, type RemoteCallback } from "drizzle-orm/pg-proxy";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
+import { GET as getBySlug } from "./[slug]/route";
 
 const query = vi.hoisted(() => vi.fn<RemoteCallback>());
 
@@ -24,11 +25,11 @@ function list(params: string) {
   return GET(new Request(`http://localhost/api/spots?${params}`));
 }
 
-describe("GET /api/spots", () => {
-  beforeEach(() => {
-    query.mockReset().mockResolvedValue({ rows: [] });
-  });
+beforeEach(() => {
+  query.mockReset().mockResolvedValue({ rows: [] });
+});
 
+describe("GET /api/spots", () => {
   it("only selects public marker fields within the requested bounds", async () => {
     query.mockResolvedValueOnce({ rows: [Object.values(marker)] });
 
@@ -119,5 +120,102 @@ describe("GET /api/spots", () => {
       error: { code: "VALIDATION_ERROR", details: [{ field }] },
     });
     expect(query).not.toHaveBeenCalled();
+  });
+});
+
+describe("GET /api/spots/[slug]", () => {
+  const spot = {
+    ...marker,
+    description: "Rail by the river",
+    address: null,
+    country: "Ukraine",
+    access: 5,
+    runup: 4,
+    landing: 2,
+  };
+
+  function detail(slug: string) {
+    return getBySlug(new Request(`http://localhost/api/spots/${slug}`), {
+      params: Promise.resolve({ slug }),
+    });
+  }
+
+  it("looks up the exact published slug and returns 404 if there is no match", async () => {
+    const response = await detail("demo-kyiv-training-spot");
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({
+      error: { code: "NOT_FOUND", message: "Spot not found" },
+    });
+    const [sql, params] = query.mock.calls[0];
+    expect(sql).toContain(
+      'where ("spots"."status" = $5 and "spots"."slug" = $6)',
+    );
+    expect(params.slice(4)).toEqual(["published", "demo-kyiv-training-spot"]);
+  });
+
+  it("returns one spot with only uploaded, processed and approved images in display order", async () => {
+    const images = [
+      { id: "image-2", alt: "The rail", width: 900, height: 600 },
+      { id: "image-1", alt: null, width: null, height: null },
+    ];
+    query.mockResolvedValueOnce({
+      rows: images.map((image) => [
+        ...Object.values(spot),
+        ...Object.values(image),
+      ]),
+    });
+
+    const response = await detail(spot.slug);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: { ...spot, images } });
+    expect(query).toHaveBeenCalledOnce();
+    const [sql, params] = query.mock.calls[0];
+    const [selection] = sql.split(" from ");
+    expect(selection).not.toMatch(/bucket|key|status|created_|updated_/);
+    const conditions = [
+      '"spot_images"."spot_id" = "spots"."id"',
+      '"spot_images"."upload_status" = $1',
+      '"spot_images"."processing_status" in ($2, $3)',
+      '"spot_images"."moderation_status" = $4',
+    ];
+    expect(sql).toContain(
+      `left join "spot_images" on (${conditions.join(" and ")})`,
+    );
+    expect(params.slice(0, 4)).toEqual([
+      "uploaded",
+      "not_required",
+      "ready",
+      "approved",
+    ]);
+    expect(sql).toContain(
+      'order by "spot_images"."sort_order", "spot_images"."created_at", "spot_images"."id"',
+    );
+  });
+
+  it("keeps a published spot when no images qualify", async () => {
+    query.mockResolvedValueOnce({
+      rows: [[...Object.values(spot), null, null, null, null]],
+    });
+
+    const response = await detail(spot.slug);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ data: { ...spot, images: [] } });
+  });
+
+  it("does not expose database failures", async () => {
+    query.mockRejectedValueOnce(new Error("private database error"));
+
+    const response = await detail(spot.slug);
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "An unexpected server error occurred",
+      },
+    });
   });
 });
