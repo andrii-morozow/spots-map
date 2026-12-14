@@ -8,6 +8,7 @@ const map = vi.hoisted(() => ({
   addControl: vi.fn(),
   on: vi.fn().mockReturnValue({ unsubscribe: vi.fn() }),
   once: vi.fn(),
+  off: vi.fn(),
   remove: vi.fn(),
 }));
 
@@ -58,6 +59,19 @@ describe("SpotsMap", () => {
     unmount();
     await vi.dynamicImportSettled();
     expect(Map).not.toHaveBeenCalled();
+  });
+
+  it("detaches startup listeners when the container disappears before load", async () => {
+    const unsubscribe = vi.fn();
+    map.on.mockReturnValueOnce({ unsubscribe });
+    const { unmount } = render(<SpotsMap />);
+    await waitFor(() => expect(map.once).toHaveBeenCalledOnce());
+    const [, onLoad] = map.once.mock.calls[0];
+
+    unmount();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+    expect(map.off).toHaveBeenCalledWith("load", onLoad);
+    expect(map.remove).toHaveBeenCalledOnce();
   });
 
   it("keeps the sidebar available when the style fails to load", async () => {
