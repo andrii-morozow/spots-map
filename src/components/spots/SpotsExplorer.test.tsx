@@ -7,6 +7,7 @@ import { SpotsList } from "./spots-list/SpotsList";
 
 const mocks = vi.hoisted(() => ({ refresh: vi.fn() }));
 
+vi.mock("@/components/map/SpotsMap", () => ({ SpotsMap: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));

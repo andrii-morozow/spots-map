@@ -34,7 +34,9 @@ points to `src/` and is shared by TypeScript, Next.js, and Vitest.
 Sprint 8 will render the public SpotsExplorer at `/`.
 
 The admin routes share one explorer layout. The spot list and the create and
-edit wizards render in its sidebar alongside the map area.
+edit wizards render in its sidebar alongside an interactive MapLibre GL map.
+The map opens over Kyiv at zoom 11 using the [OpenFreeMap](https://openfreemap.org/)
+Dark style. No map API key is required.
 
 ### Public spot list API
 

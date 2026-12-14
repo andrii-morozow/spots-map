@@ -28,7 +28,7 @@ export default async function AdminExplorerLayout({
       <SpotsExplorer
         sidebar={<AdminSpotsSidebar>{children}</AdminSpotsSidebar>}
       />
-      <div className="absolute right-4 bottom-4 z-50 md:top-4 md:right-auto md:bottom-auto md:left-[calc(max(20rem,36%)+1rem)]">
+      <div className="absolute bottom-14 left-4 z-50 md:top-4 md:bottom-auto md:left-[calc(max(20rem,36%)+1rem)]">
         <AccountButton />
       </div>
     </div>
