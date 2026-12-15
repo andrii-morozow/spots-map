@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { AccountButton } from "@/components/auth/account-button";
 import { AdminAccessMessage } from "@/components/admin/admin-access-message";
 import { AdminSpotsSidebar } from "@/components/spots/AdminSpotsSidebar";
 import { SpotsExplorer } from "@/components/spots/SpotsExplorer";
@@ -24,13 +23,8 @@ export default async function AdminExplorerLayout({
   if (!access.ok) return <AdminAccessMessage />;
 
   return (
-    <div className="relative">
-      <SpotsExplorer
-        sidebar={<AdminSpotsSidebar>{children}</AdminSpotsSidebar>}
-      />
-      <div className="absolute bottom-14 left-4 z-50 md:top-4 md:bottom-auto md:left-[calc(max(20rem,36%)+1rem)]">
-        <AccountButton />
-      </div>
-    </div>
+    <SpotsExplorer
+      sidebar={<AdminSpotsSidebar>{children}</AdminSpotsSidebar>}
+    />
   );
 }

@@ -1,19 +1,21 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useCallback, useState } from "react";
 
-type MapStatus = "loading" | "ready" | "error";
+export type MapState =
+  | { status: "loading" | "error"; map?: undefined }
+  | { status: "ready"; map: MapLibreMap };
 
 export function useMapStatus() {
-  const [status, setStatus] = useState<MapStatus>("loading");
-  const onError = useCallback(() => setStatus("error"), []);
+  const [state, setState] = useState<MapState>({ status: "loading" });
+  const onError = useCallback(() => setState({ status: "error" }), []);
 
   const onCreate = useCallback(
     (map: MapLibreMap) => {
-      setStatus("loading");
+      setState({ status: "loading" });
       const startupErrors = map.on("error", onError);
       function onLoad() {
         startupErrors.unsubscribe();
-        setStatus("ready");
+        setState({ status: "ready", map });
       }
       map.once("load", onLoad);
 
@@ -25,5 +27,5 @@ export function useMapStatus() {
     [onError],
   );
 
-  return { status, onCreate, onError };
+  return { state, onCreate, onError };
 }

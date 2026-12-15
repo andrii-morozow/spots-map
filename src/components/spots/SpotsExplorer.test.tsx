@@ -8,6 +8,9 @@ import { SpotsList } from "./spots-list/SpotsList";
 const mocks = vi.hoisted(() => ({ refresh: vi.fn() }));
 
 vi.mock("@/components/map/SpotsMap", () => ({ SpotsMap: () => null }));
+vi.mock("@/components/auth/account-button", () => ({
+  AccountButton: () => <button>Account</button>,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
@@ -73,6 +76,12 @@ describe("SpotsExplorer", () => {
     );
 
     expect(screen.getByText("draft")).toBeInTheDocument();
+    const header = screen
+      .getByRole("heading", { name: "All spots" })
+      .closest("header");
+    expect(header).toContainElement(
+      screen.getByRole("button", { name: "Account" }),
+    );
     expect(screen.getByRole("link", { name: "Create spot" })).toHaveAttribute(
       "href",
       "/admin/spots/new",

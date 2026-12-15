@@ -23,15 +23,18 @@ points to `src/` and is shared by TypeScript, Next.js, and Vitest.
 
 ## Routes
 
-| Route                    | Purpose                                        |
-| ------------------------ | ---------------------------------------------- |
-| `/`                      | Redirects to the public landing page at `/map` |
-| `/admin`                 | Protected SpotsExplorer for managing spots     |
-| `/admin/spots/new`       | Create a spot                                  |
-| `/admin/spots/[id]/edit` | Edit a saved spot                              |
-| `/spots/[slug]`          | Published spot detail page (planned)           |
+| Route                    | Purpose                                       |
+| ------------------------ | --------------------------------------------- |
+| `/`                      | Public explorer for published spots           |
+| `/map`                   | Original landing page with sign-in and signup |
+| `/admin`                 | Protected SpotsExplorer for managing spots    |
+| `/admin/spots/new`       | Create a spot                                 |
+| `/admin/spots/[id]/edit` | Edit a saved spot                             |
+| `/spots/[slug]`          | Published spot detail page (planned)          |
 
-Sprint 8 will render the public SpotsExplorer at `/`.
+The public sidebar loads published spots for the visible area when the map
+loads and after each pan or zoom. Starting a new movement cancels any pending
+request. Zoom in if the area exceeds the API limits or the list is truncated.
 
 The admin routes share one explorer layout. The spot list and the create and
 edit wizards render in its sidebar alongside an interactive MapLibre GL map.

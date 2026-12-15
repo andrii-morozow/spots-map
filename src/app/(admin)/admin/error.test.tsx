@@ -13,7 +13,7 @@ it("offers retry and map navigation without exposing the underlying error", () =
   expect(reset).toHaveBeenCalledOnce();
   expect(screen.getByRole("link", { name: "Back to map" })).toHaveAttribute(
     "href",
-    "/map",
+    "/",
   );
   expect(screen.getByText("Error reference: 123456")).toBeInTheDocument();
   expect(screen.queryByText(error.message)).not.toBeInTheDocument();

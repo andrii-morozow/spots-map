@@ -39,10 +39,10 @@ export function AdminAccessMessage({
         </p>
         <div className="flex flex-wrap justify-center gap-3">
           <Button asChild>
-            <Link href="/map">Back to map</Link>
+            <Link href="/">Back to map</Link>
           </Button>
           {!unavailable && (
-            <SignOutButton redirectUrl="/map">
+            <SignOutButton redirectUrl="/">
               <Button variant="outline">Sign out</Button>
             </SignOutButton>
           )}

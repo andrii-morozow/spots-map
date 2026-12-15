@@ -108,7 +108,7 @@ describe("admin access", () => {
     expect(mocks.listAdminSpots).not.toHaveBeenCalled();
     expect(screen.getByRole("link", { name: "Back to map" })).toHaveAttribute(
       "href",
-      "/map",
+      "/",
     );
   });
 
@@ -125,7 +125,7 @@ describe("admin access", () => {
     ).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Back to map" })).toHaveAttribute(
       "href",
-      "/map",
+      "/",
     );
   });
 });

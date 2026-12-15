@@ -1,7 +1,43 @@
-import type { ExplorerSpot } from "./SpotsExplorer";
+"use client";
+
+import { SignInButton, useUser } from "@clerk/nextjs";
+import Link from "next/link";
+import { AccountButton } from "@/components/auth/account-button";
+import { Button } from "@/components/ui/button";
 import { PublicSpotsSidebar } from "./PublicSpotsSidebar";
 import { SpotsExplorer } from "./SpotsExplorer";
+import { useViewportSpots } from "./use-viewport-spots";
 
-export function PublicSpotsExplorer({ spots }: { spots: ExplorerSpot[] }) {
-  return <SpotsExplorer sidebar={<PublicSpotsSidebar spots={spots} />} />;
+function AccountActions() {
+  const { isLoaded, isSignedIn } = useUser();
+  if (!isLoaded) return null;
+
+  if (!isSignedIn) {
+    return (
+      <SignInButton mode="modal">
+        <Button size="sm">Sign in</Button>
+      </SignInButton>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      <Button asChild size="sm" variant="outline">
+        <Link href="/admin">Admin</Link>
+      </Button>
+      <AccountButton />
+    </div>
+  );
+}
+
+export function PublicSpotsExplorer() {
+  const { results, onViewportChange } = useViewportSpots();
+  return (
+    <SpotsExplorer
+      sidebar={
+        <PublicSpotsSidebar {...results} headerAction={<AccountActions />} />
+      }
+      onViewportChange={onViewportChange}
+    />
+  );
 }

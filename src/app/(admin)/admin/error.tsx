@@ -22,7 +22,7 @@ export default function AdminError({
         <div className="flex flex-wrap justify-center gap-3">
           <Button onClick={reset}>Try again</Button>
           <Button asChild variant="outline">
-            <Link href="/map">Back to map</Link>
+            <Link href="/">Back to map</Link>
           </Button>
         </div>
         {error.digest && (
