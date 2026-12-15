@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { AdminAccessMessage } from "@/components/admin/admin-access-message";
-import { AdminSpotsSidebar } from "@/components/spots/AdminSpotsSidebar";
-import { SpotsExplorer } from "@/components/spots/SpotsExplorer";
+import { AdminSpotsExplorer } from "@/components/spots/AdminSpotsExplorer";
 import { requireAdmin } from "@/server/auth/require-admin";
 
 export const metadata: Metadata = {
@@ -22,9 +21,5 @@ export default async function AdminExplorerLayout({
   const access = await requireAdmin("page");
   if (!access.ok) return <AdminAccessMessage />;
 
-  return (
-    <SpotsExplorer
-      sidebar={<AdminSpotsSidebar>{children}</AdminSpotsSidebar>}
-    />
-  );
+  return <AdminSpotsExplorer>{children}</AdminSpotsExplorer>;
 }

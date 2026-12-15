@@ -2,7 +2,7 @@ import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect } from "react";
 import type { MapState } from "./use-map-status";
 
-type Viewport = {
+export type Viewport = {
   north: number;
   south: number;
   east: number;

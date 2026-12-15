@@ -1,5 +1,8 @@
-import { useCallback, useState } from "react";
-import type { ViewportListener } from "@/components/map/use-map-viewport";
+import { useCallback, useRef, useState } from "react";
+import type {
+  Viewport,
+  ViewportListener,
+} from "@/components/map/use-map-viewport";
 import {
   adminSpotListQuerySchema,
   publicSpotListQuerySchema,
@@ -17,7 +20,7 @@ const sources = {
   admin: { path: "/api/admin/spots/", schema: adminSpotListQuerySchema },
 };
 
-type Results<Mode extends keyof SpotByMode> = {
+export type Results<Mode extends keyof SpotByMode> = {
   spots: SpotByMode[Mode][];
   state: "loading" | "ready" | "empty" | "error";
   emptyMessage?: string;
@@ -49,6 +52,7 @@ async function fetchSpots<Mode extends keyof SpotByMode>(
 }
 
 export function useViewportSpots<Mode extends keyof SpotByMode>(mode: Mode) {
+  const latestViewport = useRef<Viewport | null>(null);
   const [results, setResults] = useState<Results<Mode>>({
     state: "loading",
     spots: [],
@@ -56,6 +60,7 @@ export function useViewportSpots<Mode extends keyof SpotByMode>(mode: Mode) {
 
   const onViewportChange = useCallback<ViewportListener>(
     async (viewport) => {
+      latestViewport.current = viewport;
       if (!viewport) {
         setResults({
           state: "error",
@@ -79,9 +84,10 @@ export function useViewportSpots<Mode extends keyof SpotByMode>(mode: Mode) {
       setResults({ state: "loading", spots: [] });
       try {
         const next = await fetchSpots(mode, bbox, signal);
-        if (!signal.aborted) setResults(next);
+        if (!signal.aborted && latestViewport.current === viewport)
+          setResults(next);
       } catch {
-        if (signal.aborted) return;
+        if (signal.aborted || latestViewport.current !== viewport) return;
         setResults({
           state: "error",
           spots: [],
@@ -92,5 +98,10 @@ export function useViewportSpots<Mode extends keyof SpotByMode>(mode: Mode) {
     [mode],
   );
 
-  return { results, onViewportChange };
+  const refresh = useCallback(() => {
+    const viewport = latestViewport.current;
+    if (viewport && !viewport.signal.aborted) onViewportChange({ ...viewport });
+  }, [onViewportChange]);
+
+  return { results, onViewportChange, refresh };
 }

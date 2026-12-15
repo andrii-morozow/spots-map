@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { use, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { RefreshAdminSpots } from "./refresh-admin-spots";
 import type { AdminExplorerSpot } from "./SpotsExplorer";
 
 type Props = { kind: "create" } | { kind: "spot"; spot: AdminExplorerSpot };
 
 export function AdminSpotActions(props: Props) {
   const router = useRouter();
+  const refreshSpots = use(RefreshAdminSpots);
   const [archiving, setArchiving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -30,6 +32,7 @@ export function AdminSpotActions(props: Props) {
         method: "DELETE",
       });
       if (!response.ok) throw new Error("Spot could not be archived.");
+      refreshSpots?.();
       router.refresh();
     } catch (caught) {
       setError(

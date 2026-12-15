@@ -10,7 +10,6 @@ import NewSpotPage from "./new/page";
 const mocks = vi.hoisted(() => ({
   auth: vi.fn(),
   getSpot: vi.fn(),
-  listSpots: vi.fn(),
   fetch: vi.fn<typeof fetch>(),
   replace: vi.fn(),
   refresh: vi.fn(),
@@ -23,10 +22,10 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("server-only", () => ({}));
+vi.mock("@/components/map/SpotsMap");
 vi.mock("@clerk/nextjs/server", () => ({ auth: mocks.auth }));
 vi.mock("@/features/spots/server/spot.service", () => ({
   getAdminSpotById: mocks.getSpot,
-  listAdminSpots: mocks.listSpots,
 }));
 vi.mock("@/components/admin/admin-access-message", () => ({
   AdminAccessMessage: () => <h1>Admin access required</h1>,
@@ -61,7 +60,7 @@ describe("admin spot form pages", () => {
         longitude: 30.52,
       }),
     };
-    mocks.listSpots.mockResolvedValue([spot]);
+    mocks.fetch.mockResolvedValueOnce(Response.json({ data: [spot] }));
     mocks.getSpot.mockResolvedValue(spot);
 
     const { rerender } = render(
@@ -71,7 +70,7 @@ describe("admin spot form pages", () => {
     const header = within(sidebar).getByRole("heading", { name: "All spots" });
     const map = screen.getByRole("region", { name: "Map" });
     const account = screen.getByRole("button", { name: "Account" });
-    expect(within(sidebar).getByText("Original plaza")).toBeVisible();
+    expect(await within(sidebar).findByText("Original plaza")).toBeVisible();
 
     rerender(await AdminExplorerLayout({ children: await NewSpotPage() }));
     expect(
