@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import type { SpotStatus, SportType, SpotType } from "@/constants/spot";
-import { SpotsMap } from "@/components/map/SpotsMap";
-import type { ViewportListener } from "@/components/map/use-map-viewport";
+import { SpotsMap, type SpotsMapProps } from "@/components/map/SpotsMap";
 
 export type ExplorerSpot = {
   id: string;
@@ -15,19 +14,15 @@ export type ExplorerSpot = {
 
 export type AdminExplorerSpot = ExplorerSpot & { status: SpotStatus };
 
-type SpotsExplorerProps = {
+type SpotsExplorerProps = SpotsMapProps & {
   sidebar: ReactNode;
-  onViewportChange?: ViewportListener;
 };
 
-export function SpotsExplorer({
-  sidebar,
-  onViewportChange,
-}: SpotsExplorerProps) {
+export function SpotsExplorer({ sidebar, ...mapProps }: SpotsExplorerProps) {
   return (
     <main className="grid h-dvh min-h-0 grid-cols-1 grid-rows-[minmax(0,60fr)_minmax(10rem,40fr)] overflow-hidden bg-background text-foreground md:grid-cols-[minmax(20rem,36%)_1fr] md:grid-rows-1">
       {sidebar}
-      <SpotsMap onViewportChange={onViewportChange} />
+      <SpotsMap {...mapProps} />
     </main>
   );
 }

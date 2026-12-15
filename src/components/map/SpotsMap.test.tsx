@@ -6,6 +6,7 @@ import { SpotsMap } from "./SpotsMap";
 
 const map = vi.hoisted(() => ({
   addControl: vi.fn(),
+  getSource: vi.fn(),
   on: vi.fn().mockReturnValue({ unsubscribe: vi.fn() }),
   once: vi.fn(),
   off: vi.fn(),

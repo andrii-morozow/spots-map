@@ -37,6 +37,7 @@ export function PublicSpotsExplorer() {
       sidebar={
         <PublicSpotsSidebar {...results} headerAction={<AccountActions />} />
       }
+      spots={results.spots}
       onViewportChange={onViewportChange}
     />
   );

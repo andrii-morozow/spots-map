@@ -7,6 +7,9 @@ const map = vi.hoisted(() => ({
   events: new EventTarget(),
   bounds: [51, 50, 31, 30],
   created: vi.fn(),
+  addSource: vi.fn(),
+  addLayer: vi.fn(),
+  setData: vi.fn(),
 }));
 
 vi.mock("@clerk/nextjs", () => ({
@@ -23,6 +26,12 @@ vi.mock("maplibre-gl", () => ({
     }
     isMoving = () => false;
     addControl = vi.fn();
+    addLayer = map.addLayer;
+    addSource = map.addSource;
+    getSource = (id: string) =>
+      map.addSource.mock.calls.some(([name]) => name === id)
+        ? { setData: map.setData }
+        : undefined;
     remove = vi.fn();
     getBounds() {
       const [north, south, east, west] = map.bounds;
@@ -55,6 +64,8 @@ const spots = (title?: string, truncated = false) =>
             id: "1",
             title,
             slug: "kyiv-rail",
+            longitude: 30.52,
+            latitude: 50.45,
             city: "Kyiv",
             difficulty: 3,
             sportTypes: ["skate"],
@@ -73,7 +84,7 @@ function emit(name: string) {
 
 describe("public explorer", () => {
   beforeEach(() => {
-    map.created.mockClear();
+    vi.clearAllMocks();
     map.bounds = [51, 50, 31, 30];
     vi.stubGlobal("fetch", request.mockReset());
   });
@@ -87,6 +98,51 @@ describe("public explorer", () => {
     emit("load");
     return view;
   }
+
+  it("reuses one circle layer as the sidebar empties and fills again", async () => {
+    request
+      .mockResolvedValueOnce(spots("Kyiv rail"))
+      .mockResolvedValueOnce(spots())
+      .mockResolvedValueOnce(spots("Kyiv rail"));
+    await openMap();
+    expect(await screen.findByText("Kyiv rail")).toBeVisible();
+    expect(map.addSource).toHaveBeenCalledWith("spot-markers", {
+      type: "geojson",
+      data: {
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            geometry: { type: "Point", coordinates: [30.52, 50.45] },
+            properties: { id: "1" },
+          },
+        ],
+      },
+    });
+    expect(map.addLayer).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "circle", source: "spot-markers" }),
+    );
+
+    emit("movestart");
+    map.bounds = [52, 51, 31, 30];
+    emit("moveend");
+    expect(await screen.findByText("No spots found.")).toBeVisible();
+    expect(map.setData).toHaveBeenLastCalledWith({
+      type: "FeatureCollection",
+      features: [],
+    });
+
+    emit("movestart");
+    map.bounds = [51, 50, 31, 30];
+    emit("moveend");
+    expect(await screen.findByText("Kyiv rail")).toBeVisible();
+    expect(map.setData).toHaveBeenLastCalledWith(
+      map.addSource.mock.calls[0][1].data,
+    );
+    expect(map.addSource).toHaveBeenCalledOnce();
+    expect(map.addLayer).toHaveBeenCalledOnce();
+    expect(request).toHaveBeenCalledTimes(3);
+  });
 
   it("loads the public bbox once, cancels on movement and ignores a late response", async () => {
     const first = Promise.withResolvers<Response>();

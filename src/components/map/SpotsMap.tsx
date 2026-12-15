@@ -4,13 +4,18 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useMap } from "./use-map";
 import { useMapStatus } from "./use-map-status";
 import { useMapViewport, type ViewportListener } from "./use-map-viewport";
+import { useSpotMarkers, type SpotPoint } from "./use-spot-markers";
 
-type Props = { onViewportChange?: ViewportListener };
+export type SpotsMapProps = {
+  spots?: readonly SpotPoint[];
+  onViewportChange?: ViewportListener;
+};
 
-export function SpotsMap({ onViewportChange }: Props) {
+export function SpotsMap({ spots, onViewportChange }: SpotsMapProps) {
   const { state, onCreate, onError } = useMapStatus();
   const mapRef = useMap({ onCreate, onError });
   useMapViewport(state, onViewportChange);
+  useSpotMarkers(state.map, spots);
 
   return (
     <section aria-label="Map" className="relative min-h-0 min-w-0 bg-muted">

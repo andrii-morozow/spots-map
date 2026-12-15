@@ -22,6 +22,7 @@ export function AdminSpotsExplorer({ children }: { children: ReactNode }) {
           </AdminSpotsRefreshContext>
         </AdminSpotsSidebar>
       }
+      spots={results.spots}
       onViewportChange={onViewportChange}
     />
   );
