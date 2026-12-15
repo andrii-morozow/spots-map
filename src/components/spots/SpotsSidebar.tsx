@@ -1,4 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
+import { isSpotPreview } from "@/features/spots/spot-preview";
 import { SpotsSidebarContent } from "./SpotsSidebarContent";
 
 type Props = ComponentProps<typeof SpotsSidebarContent> & {
@@ -19,7 +20,7 @@ export function SpotsSidebar({
         <div>
           {eyebrow && (
             <p className="text-sm font-medium text-muted-foreground">
-              {eyebrow}
+              {isSpotPreview() ? "Sample spots · Read only" : eyebrow}
             </p>
           )}
           <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>

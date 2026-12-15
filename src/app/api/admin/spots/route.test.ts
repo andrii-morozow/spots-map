@@ -25,6 +25,23 @@ describe("admin spot API", () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
+  it("includes draft and archived samples only after the admin check", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
+    const request = new Request(`${listUrl}?bbox=51,50,31,30`);
+    mocks.auth.mockResolvedValueOnce({ userId: "user_other" });
+    expect((await GET(request)).status).toBe(403);
+    const { data } = await (await GET(request)).json();
+    expect(data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ status: "draft" }),
+        expect.objectContaining({ status: "published" }),
+        expect.objectContaining({ status: "archived" }),
+      ]),
+    );
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
   it.each([
     ["GET", getById],
     ["PATCH", PATCH],

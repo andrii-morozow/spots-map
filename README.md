@@ -21,6 +21,12 @@ Open [localhost:3000](http://localhost:3000). Routes live in `src/app`, shared
 components in `src/components`, and custom CSS in `src/styles`. The `@/` alias
 points to `src/` and is shared by TypeScript, Next.js, and Vitest.
 
+Local development shows read-only sample skate spots on both maps by default.
+Locations are approximate and ratings are illustrative. **Create spot** still
+opens the admin form and saving requires a database connection. To see saved
+spots on the map, set `NEXT_PUBLIC_MOCK_SPOTS=false` in `.env.local` and
+restart the dev server. Production always uses the database.
+
 ## Routes
 
 | Route                    | Purpose                                       |

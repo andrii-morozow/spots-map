@@ -137,8 +137,14 @@ describe("admin spot form pages", () => {
 
     expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Berest");
     expect(screen.getByRole("textbox", { name: "Slug" })).toHaveValue("berest");
+    expect(screen.getByRole("textbox", { name: /^Sport types/ })).toHaveValue(
+      "skate",
+    );
+    expect(screen.getByRole("combobox", { name: "Status" })).toHaveTextContent(
+      "draft",
+    );
     expect(screen.getByRole("textbox", { name: /^Spot types/ })).toHaveValue(
-      "rail",
+      "skatepark",
     );
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Step 2/3")).toBeVisible();

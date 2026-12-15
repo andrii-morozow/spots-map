@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isSpotPreview } from "@/features/spots/spot-preview";
 import type { AdminExplorerSpot, ExplorerSpot } from "./SpotsExplorer";
 
 type Props =
@@ -21,7 +22,7 @@ export function SpotCard({ mode, spot }: Props) {
     <article className="space-y-2">
       <div className="flex items-start justify-between gap-3">
         <h2 className="text-lg leading-tight font-semibold">
-          {mode === "public" ? (
+          {mode === "public" && !isSpotPreview() ? (
             <Link
               href={`/spots/${spot.slug}`}
               className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"

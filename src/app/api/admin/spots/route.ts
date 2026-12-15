@@ -12,6 +12,8 @@ import {
   parseSpotListQuery,
 } from "@/features/spots/spot-list.schemas";
 import { spotCreateSchema } from "@/features/spots/spot.schemas";
+import { isSpotPreview } from "@/features/spots/spot-preview";
+import { listSampleSpots } from "@/mocks/skate-spots";
 
 export async function GET(request: Request) {
   try {
@@ -28,7 +30,9 @@ export async function GET(request: Request) {
       return invalidSpotFiltersResponse(result.error);
     }
 
-    const spots = await listAdminSpots(result.data);
+    const spots = isSpotPreview()
+      ? listSampleSpots(result.data)
+      : await listAdminSpots(result.data);
 
     return Response.json({ data: spots });
   } catch (error: unknown) {

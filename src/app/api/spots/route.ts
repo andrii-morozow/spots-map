@@ -1,4 +1,6 @@
 import { listPublicSpots } from "@/features/spots/public-spot.service";
+import { isSpotPreview } from "@/features/spots/spot-preview";
+import { listSampleSpots } from "@/mocks/skate-spots";
 import {
   invalidSpotFiltersResponse,
   spotErrorResponse,
@@ -15,6 +17,13 @@ export async function GET(request: Request) {
 
     if (!result.success) {
       return invalidSpotFiltersResponse(result.error);
+    }
+
+    if (isSpotPreview()) {
+      const data = listSampleSpots(result.data).flatMap(
+        ({ status, ...spot }) => (status === "published" ? [spot] : []),
+      );
+      return Response.json({ data, meta: { truncated: false } });
     }
 
     return Response.json(await listPublicSpots(result.data));

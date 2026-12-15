@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SpotsExplorer } from "./SpotsExplorer";
 import { AdminSpotsSidebar } from "./AdminSpotsSidebar";
 import { PublicSpotsSidebar } from "./PublicSpotsSidebar";
@@ -35,6 +35,34 @@ const commonSpot = {
 describe("SpotsExplorer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("keeps Create spot available while sample cards are read-only", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
+    const { rerender } = render(<PublicSpotsSidebar spots={[commonSpot]} />);
+    expect(screen.getByText("River ledge")).toBeVisible();
+    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+
+    rerender(
+      <AdminSpotsSidebar>
+        <SpotsList mode="admin" spots={[{ ...commonSpot, status: "draft" }]} />
+      </AdminSpotsSidebar>,
+    );
+    expect(screen.getByText("Sample spots · Read only")).toBeVisible();
+    expect(screen.getByText("draft")).toBeVisible();
+    expect(screen.getByRole("link", { name: "Create spot" })).toHaveAttribute(
+      "href",
+      "/admin/spots/new",
+    );
+    expect(
+      screen.queryByRole("link", { name: "Edit" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Archive" }),
+    ).not.toBeInTheDocument();
   });
 
   it("keeps public cards free of admin status and actions", () => {

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { AdminSpotsRefreshContext } from "@/contexts/admin-spots";
+import { isSpotPreview } from "@/features/spots/spot-preview";
 import type { AdminExplorerSpot } from "./SpotsExplorer";
 
 type Props = { kind: "create" } | { kind: "spot"; spot: AdminExplorerSpot };
@@ -22,6 +23,8 @@ export function AdminSpotActions(props: Props) {
       </Button>
     );
   }
+
+  if (isSpotPreview()) return null;
 
   const archive = async () => {
     if (!window.confirm(`Archive “${props.spot.title}”?`)) return;

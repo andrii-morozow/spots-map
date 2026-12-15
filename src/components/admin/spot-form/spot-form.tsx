@@ -8,11 +8,11 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { AdminSpotsRefreshContext } from "@/contexts/admin-spots";
 import { normalizeSpotSlug } from "@/features/spots/spot.schemas";
+import { berest } from "@/mocks/skate-spots";
 import { DetailsStep } from "./details-step/details-step";
 import { RateStep } from "./rate-step/rate-step";
 import { PhotoStep } from "./photo-step/photo-step";
 import type { SpotFormProps, SpotFormValues } from "./spot-form.types";
-import { spotFormDemoValues } from "@/mocks/spot-form";
 import {
   getInitialErrors,
   detailsSchema,
@@ -52,12 +52,7 @@ const emptyValues: SpotFormValues = {
   slug: "",
 };
 
-const demoValues: SpotFormValues = {
-  ...emptyValues,
-  ...spotFormDemoValues,
-  slug: normalizeSpotSlug(spotFormDemoValues.title),
-  spotTypesText: spotFormDemoValues.spotTypes.join(", "),
-};
+const demoValues = toSpotFormValues({ ...berest, status: "draft" });
 
 export function SpotForm(props: SpotFormProps) {
   const router = useRouter();

@@ -1,5 +1,5 @@
 import { drizzle, type RemoteCallback } from "drizzle-orm/pg-proxy";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GET } from "./route";
 import { GET as getBySlug } from "./[slug]/route";
 
@@ -30,6 +30,39 @@ beforeEach(() => {
 });
 
 describe("GET /api/spots", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("previews only published samples within the viewport without a database", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
+    const { data } = await (await list(bbox)).json();
+    expect(data).toHaveLength(7);
+    for (const spot of data) {
+      expect(spot).toMatchObject({ city: "Kyiv", sportTypes: ["skate"] });
+      expect(spot).not.toHaveProperty("status");
+    }
+    const berest = await list("bbox=50.46,50.459,30.419,30.418");
+    expect(await berest.json()).toMatchObject({
+      data: [{ title: "Berest", spotTypes: ["skatepark"] }],
+    });
+    const lviv = await list("bbox=49.837,49.835,24.007,24.005");
+    expect(await lviv.json()).toMatchObject({
+      data: [{ city: "Lviv", title: "Bandera" }],
+    });
+    const odesa = await list("bbox=46.489,46.487,30.742,30.74");
+    expect(await odesa.json()).toMatchObject({
+      data: [{ city: "Odesa", title: "Premor" }],
+    });
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it("uses the database when local samples are disabled", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", "false");
+    await list(bbox);
+    expect(query).toHaveBeenCalledOnce();
+  });
+
   it("only selects public marker fields within the requested bounds", async () => {
     query.mockResolvedValueOnce({ rows: [Object.values(marker)] });
 
