@@ -6,7 +6,7 @@ import { useFormik, type FormikHelpers } from "formik";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { RefreshAdminSpots } from "@/components/spots/refresh-admin-spots";
+import { AdminSpotsRefreshContext } from "@/contexts/admin-spots";
 import { normalizeSpotSlug } from "@/features/spots/spot.schemas";
 import { DetailsStep } from "./details-step/details-step";
 import { RateStep } from "./rate-step/rate-step";
@@ -61,7 +61,7 @@ const demoValues: SpotFormValues = {
 
 export function SpotForm(props: SpotFormProps) {
   const router = useRouter();
-  const refreshSpots = use(RefreshAdminSpots);
+  const refreshSpots = use(AdminSpotsRefreshContext);
   const [step, setStep] = useState<Step>(1);
   const [showErrors, setShowErrors] = useState(false);
   const [saved, setSaved] = useState(false);

@@ -4,14 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { RefreshAdminSpots } from "./refresh-admin-spots";
+import { AdminSpotsRefreshContext } from "@/contexts/admin-spots";
 import type { AdminExplorerSpot } from "./SpotsExplorer";
 
 type Props = { kind: "create" } | { kind: "spot"; spot: AdminExplorerSpot };
 
 export function AdminSpotActions(props: Props) {
   const router = useRouter();
-  const refreshSpots = use(RefreshAdminSpots);
+  const refreshSpots = use(AdminSpotsRefreshContext);
   const [archiving, setArchiving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

@@ -22,7 +22,7 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/components/map/SpotsMap");
+vi.mock("@/components/map/SpotsMap", () => import("@/mocks/spots-map"));
 vi.mock("@clerk/nextjs/server", () => ({ auth: mocks.auth }));
 vi.mock("@/features/spots/server/spot.service", () => ({
   getAdminSpotById: mocks.getSpot,

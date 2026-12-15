@@ -17,7 +17,7 @@ vi.mock("@clerk/nextjs/server", () => ({ auth: mocks.auth }));
 vi.mock("@clerk/nextjs", () => ({
   SignOutButton: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("@/components/map/SpotsMap");
+vi.mock("@/components/map/SpotsMap", () => import("@/mocks/spots-map"));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn() }),
 }));

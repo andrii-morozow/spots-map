@@ -1,5 +1,5 @@
 import { AdminAccessMessage } from "@/components/admin/admin-access-message";
-import { AdminViewportList } from "@/components/spots/AdminSpotsExplorer";
+import { AdminViewportList } from "@/components/spots/AdminViewportList";
 import { requireAdmin } from "@/server/auth/require-admin";
 
 export default async function AdminPage() {

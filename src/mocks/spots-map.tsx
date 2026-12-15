@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { ViewportListener } from "../use-map-viewport";
+import type { ViewportListener } from "@/components/map/use-map-viewport";
 
 export function SpotsMap({
   onViewportChange,
