@@ -31,7 +31,7 @@ function AccountActions() {
 }
 
 export function PublicSpotsExplorer() {
-  const { results, onViewportChange } = useViewportSpots();
+  const { results, onViewportChange } = useViewportSpots("public");
   return (
     <SpotsExplorer
       sidebar={
