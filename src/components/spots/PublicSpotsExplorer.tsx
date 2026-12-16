@@ -34,6 +34,7 @@ export function PublicSpotsExplorer() {
   const { results, onViewportChange } = useViewportSpots("public");
   return (
     <SpotsExplorer
+      mode="public"
       sidebar={
         <PublicSpotsSidebar {...results} headerAction={<AccountActions />} />
       }

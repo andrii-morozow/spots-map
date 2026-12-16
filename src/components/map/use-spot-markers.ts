@@ -8,7 +8,7 @@ import type { Spot } from "@/types/spot";
 
 export type SpotPoint = Pick<Spot, "id" | "longitude" | "latitude">;
 
-const markerId = "spot-markers";
+export const markerId = "spot-markers";
 
 function toGeoJSON(
   spots: readonly SpotPoint[],

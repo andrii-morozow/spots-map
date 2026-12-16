@@ -13,6 +13,7 @@ export function AdminSpotsExplorer({ children }: { children: ReactNode }) {
   const { results, onViewportChange, refresh } = useViewportSpots("admin");
   return (
     <SpotsExplorer
+      mode="admin"
       sidebar={
         <AdminSpotsSidebar>
           <AdminSpotsRefreshContext value={refresh}>

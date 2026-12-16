@@ -42,7 +42,8 @@ vi.mock("maplibre-gl", () => ({
         getWest: () => west,
       };
     }
-    on(name: string, handler: EventListener) {
+    on(name: string, ...args: [EventListener] | [string, EventListener]) {
+      const handler = args.length === 2 ? args[1] : args[0];
       map.events.addEventListener(name, handler);
       return { unsubscribe: () => this.off(name, handler) };
     }

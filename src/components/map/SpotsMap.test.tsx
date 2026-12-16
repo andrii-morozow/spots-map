@@ -1,11 +1,20 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { Map, setWorkerUrl } from "maplibre-gl";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SpotsExplorer } from "@/components/spots/SpotsExplorer";
 import { SpotsMap } from "./SpotsMap";
 
 const map = vi.hoisted(() => ({
   addControl: vi.fn(),
+  addSource: vi.fn(),
+  addLayer: vi.fn(),
   getSource: vi.fn(),
   on: vi.fn().mockReturnValue({ unsubscribe: vi.fn() }),
   once: vi.fn(),
@@ -13,7 +22,20 @@ const map = vi.hoisted(() => ({
   remove: vi.fn(),
 }));
 
+const popup = vi.hoisted(() => ({
+  setLngLat: vi.fn().mockReturnThis(),
+  setDOMContent: vi.fn().mockReturnThis(),
+  addTo: vi.fn().mockReturnThis(),
+  once: vi.fn(),
+  remove: vi.fn(),
+}));
+
 vi.mock("maplibre-gl", () => ({
+  Popup: class {
+    constructor() {
+      return popup;
+    }
+  },
   Map: vi.fn(function () {
     return map;
   }),
@@ -25,6 +47,63 @@ describe("SpotsMap", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it.each([
+    ["public", "/spots/kyiv-rail"],
+    ["admin", "/admin/spots/123/edit"],
+    ["admin", null],
+  ] as const)(
+    "opens a %s marker with link %s from the current results",
+    async (mode, href) => {
+      if (!href) {
+        vi.stubEnv("NODE_ENV", "development");
+        vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
+      }
+      const request = vi.fn();
+      vi.stubGlobal("fetch", request);
+      const spot = {
+        id: "123",
+        slug: "kyiv-rail",
+        title: "Kyiv rail",
+        city: "Kyiv",
+        longitude: 30.52,
+        latitude: 50.45,
+        difficulty: mode === "admin" ? null : 3,
+      };
+      const { rerender } = render(<SpotsMap mode={mode} spots={[spot]} />);
+      await waitFor(() => expect(map.once).toHaveBeenCalledOnce());
+      act(() => map.once.mock.calls[0][1]());
+      const click = map.on.mock.calls.find(([event]) => event === "click");
+      expect(click?.[1]).toBe("spot-markers");
+      await act(async () => {
+        await click?.[2]({ features: [{ properties: { id: spot.id } }] });
+      });
+
+      expect(popup.setLngLat).toHaveBeenCalledWith([30.52, 50.45]);
+      expect(popup.addTo).toHaveBeenCalledWith(map);
+      const content = within(popup.setDOMContent.mock.calls[0][0]);
+      expect(content.getByRole("heading")).toHaveTextContent(spot.title);
+      expect(content.getByText("Kyiv")).toBeTruthy();
+      expect(content.getByText(/Difficulty/)).toHaveTextContent(
+        mode === "admin" ? "Not rated" : "3 / 5",
+      );
+      if (href) expect(content.getByRole("link")).toHaveAttribute("href", href);
+      else expect(content.queryByRole("link")).toBeNull();
+      expect(request).not.toHaveBeenCalled();
+
+      if (href) {
+        rerender(<SpotsMap mode={mode} spots={[]} />);
+      } else {
+        fireEvent.click(content.getByRole("button", { name: "Close popup" }));
+      }
+      expect(popup.remove).toHaveBeenCalledOnce();
+    },
+  );
 
   it("keeps a single Kyiv map across sidebar changes and removes it on unmount", async () => {
     const { rerender, unmount } = render(

@@ -1,36 +1,52 @@
 "use client";
 
 import "maplibre-gl/dist/maplibre-gl.css";
+import { Card, CardContent } from "@/components/ui/card";
+import { SpotPopup } from "./SpotPopup";
 import { useMap } from "./use-map";
 import { useMapStatus } from "./use-map-status";
 import { useMapViewport, type ViewportListener } from "./use-map-viewport";
-import { useSpotMarkers, type SpotPoint } from "./use-spot-markers";
+import { useSpotMarkers } from "./use-spot-markers";
+import { useSpotPopup, type PopupSpot } from "./use-spot-popup";
 
 export type SpotsMapProps = {
-  spots?: readonly SpotPoint[];
+  mode?: "public" | "admin";
+  spots?: readonly PopupSpot[];
   onViewportChange?: ViewportListener;
 };
 
-export function SpotsMap({ spots, onViewportChange }: SpotsMapProps) {
+export function SpotsMap({
+  mode = "public",
+  spots,
+  onViewportChange,
+}: SpotsMapProps) {
   const { state, onCreate, onError } = useMapStatus();
   const mapRef = useMap({ onCreate, onError });
   useMapViewport(state, onViewportChange);
   useSpotMarkers(state.map, spots);
+  const popup = useSpotPopup(state.map, spots);
 
   return (
-    <section aria-label="Map" className="relative min-h-0 min-w-0 bg-muted">
-      <div ref={mapRef} className="size-full text-black" />
+    <section
+      aria-label="Map"
+      className="grid min-h-0 min-w-0 grid-cols-1 grid-rows-1 bg-muted"
+    >
+      <div
+        ref={mapRef}
+        className="col-start-1 row-start-1 min-h-0 min-w-0 text-black"
+      />
+      {popup && <SpotPopup {...popup} mode={mode} />}
       {state.status !== "ready" && (
-        <div className="pointer-events-none absolute inset-0 grid place-items-center">
-          <p
-            aria-live="polite"
-            className="rounded-xl border bg-background/90 px-5 py-4 text-center shadow-sm"
-          >
+        <Card
+          size="sm"
+          className="pointer-events-none z-10 col-start-1 row-start-1 place-self-center text-center"
+        >
+          <CardContent aria-live="polite">
             {state.status === "loading"
               ? "Loading map…"
               : "The map could not be loaded."}
-          </p>
-        </div>
+          </CardContent>
+        </Card>
       )}
     </section>
   );
