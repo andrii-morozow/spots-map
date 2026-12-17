@@ -10,13 +10,16 @@ vi.mock("next/navigation", () => ({
 async function fillDetails(user: ReturnType<typeof userEvent.setup>) {
   screen.getByRole("combobox", { name: "Type" }).focus();
   await user.keyboard("{ArrowDown}{Enter}");
-  await user.type(
-    screen.getByRole("textbox", { name: "Name" }),
-    "North Point Skatepark",
-  );
-  await user.type(screen.getByRole("textbox", { name: "City" }), "Barcelona");
-  await user.type(screen.getByRole("textbox", { name: "Latitude" }), "41.3851");
-  await user.type(screen.getByRole("textbox", { name: "Longitude" }), "2.1734");
+  const details = {
+    Name: "North Point Skatepark",
+    City: "Barcelona",
+    Latitude: "41.3851",
+    Longitude: "2.1734",
+  };
+  for (const [name, value] of Object.entries(details)) {
+    await user.click(screen.getByRole("textbox", { name }));
+    await user.paste(value);
+  }
 }
 
 async function rate(

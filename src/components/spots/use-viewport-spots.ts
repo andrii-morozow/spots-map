@@ -20,9 +20,16 @@ const sources = {
   admin: { path: "/api/admin/spots/", schema: adminSpotListQuerySchema },
 };
 
+export type ViewportState =
+  | "loading"
+  | "refreshing"
+  | "ready"
+  | "empty"
+  | "error";
+
 export type Results<Mode extends keyof SpotByMode> = {
   spots: SpotByMode[Mode][];
-  state: "loading" | "ready" | "empty" | "error";
+  state: ViewportState;
   emptyMessage?: string;
   errorMessage?: string;
   truncated?: boolean;
@@ -81,7 +88,13 @@ export function useViewportSpots<Mode extends keyof SpotByMode>(mode: Mode) {
         return;
       }
 
-      setResults({ state: "loading", spots: [] });
+      setResults((previous) => {
+        if (previous.state === "loading") return previous;
+        if (previous.state === "error" || previous.emptyMessage) {
+          return { state: "loading", spots: [] };
+        }
+        return { ...previous, state: "refreshing" };
+      });
       try {
         const next = await fetchSpots(mode, bbox, signal);
         if (!signal.aborted && latestViewport.current === viewport)

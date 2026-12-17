@@ -1,25 +1,25 @@
 import type { ReactNode } from "react";
+import { Loader } from "./spots-list/Loader";
+import type { ViewportState } from "./use-viewport-spots";
 
 type Props = {
   children: ReactNode;
-  state?: "ready" | "loading" | "error" | "empty";
+  count: number;
+  state?: ViewportState;
   emptyMessage?: string;
   errorMessage?: string;
+  truncated?: boolean;
 };
 
 export function SpotsSidebarContent({
   children,
-  state = "ready",
+  count,
+  state = count ? "ready" : "empty",
   emptyMessage = "No spots found.",
   errorMessage,
+  truncated,
 }: Props) {
-  if (state === "loading") {
-    return (
-      <p role="status" className="p-6 text-sm text-muted-foreground">
-        Loading spots…
-      </p>
-    );
-  }
+  if (state === "loading") return <Loader />;
   if (state === "error") {
     return (
       <p role="alert" className="p-6 text-sm text-error">
@@ -27,8 +27,26 @@ export function SpotsSidebarContent({
       </p>
     );
   }
-  if (state === "empty") {
-    return <p className="p-6 text-sm text-muted-foreground">{emptyMessage}</p>;
-  }
-  return children;
+  return (
+    <>
+      <div
+        role="status"
+        className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b bg-card px-4 py-2 text-sm text-muted-foreground"
+      >
+        <span>
+          {truncated
+            ? `Showing the first ${count} spots. Zoom in to see more.`
+            : `${count} ${count === 1 ? "spot" : "spots"} loaded`}
+        </span>
+        {state === "refreshing" && (
+          <span className="motion-safe:animate-pulse">Refreshing…</span>
+        )}
+      </div>
+      {state === "empty" ? (
+        <p className="p-6 text-sm text-muted-foreground">{emptyMessage}</p>
+      ) : (
+        children
+      )}
+    </>
+  );
 }

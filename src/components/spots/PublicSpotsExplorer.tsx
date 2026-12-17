@@ -2,7 +2,10 @@
 
 import { SignInButton, useUser } from "@clerk/nextjs";
 import Link from "next/link";
-import { AccountButton } from "@/components/auth/account-button";
+import {
+  AccountButton,
+  AccountButtonSkeleton,
+} from "@/components/auth/account-button";
 import { Button } from "@/components/ui/button";
 import { PublicSpotsSidebar } from "./PublicSpotsSidebar";
 import { SpotsExplorer } from "./SpotsExplorer";
@@ -10,7 +13,7 @@ import { useViewportSpots } from "./use-viewport-spots";
 
 function AccountActions() {
   const { isLoaded, isSignedIn } = useUser();
-  if (!isLoaded) return null;
+  if (!isLoaded) return <AccountButtonSkeleton />;
 
   if (!isSignedIn) {
     return (

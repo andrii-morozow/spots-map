@@ -1,40 +1,23 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import type { ExplorerSpot } from "./SpotsExplorer";
 import { SpotsSidebar } from "./SpotsSidebar";
+import { SpotsSidebarContent } from "./SpotsSidebarContent";
 import { SpotsList } from "./spots-list/SpotsList";
 
-type Props = {
+type Props = Omit<
+  ComponentProps<typeof SpotsSidebarContent>,
+  "children" | "count"
+> & {
   spots: ExplorerSpot[];
-  state?: "ready" | "loading" | "error" | "empty";
-  errorMessage?: string;
-  emptyMessage?: string;
-  truncated?: boolean;
   headerAction?: ReactNode;
 };
 
-export function PublicSpotsSidebar({
-  spots,
-  state = spots.length ? "ready" : "empty",
-  errorMessage,
-  emptyMessage,
-  truncated,
-  headerAction,
-}: Props) {
+export function PublicSpotsSidebar({ spots, headerAction, ...results }: Props) {
   return (
-    <SpotsSidebar
-      eyebrow="Explore"
-      title="Spots"
-      state={state}
-      headerAction={headerAction}
-      emptyMessage={emptyMessage}
-      errorMessage={errorMessage}
-    >
-      {truncated && (
-        <p role="status" className="border-b p-4 text-sm text-muted-foreground">
-          Showing the first {spots.length} spots. Zoom in to see more.
-        </p>
-      )}
-      <SpotsList mode="public" spots={spots} />
+    <SpotsSidebar eyebrow="Explore" title="Spots" headerAction={headerAction}>
+      <SpotsSidebarContent count={spots.length} {...results}>
+        <SpotsList mode="public" spots={spots} />
+      </SpotsSidebarContent>
     </SpotsSidebar>
   );
 }

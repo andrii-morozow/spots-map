@@ -13,6 +13,7 @@ export function AdminViewportList() {
 
   return (
     <SpotsSidebarContent
+      count={results.spots.length}
       state={results.state}
       emptyMessage={results.emptyMessage ?? "No spots in this area."}
       errorMessage={results.errorMessage}

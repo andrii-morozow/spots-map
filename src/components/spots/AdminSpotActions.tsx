@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { AdminSpotsRefreshContext } from "@/contexts/admin-spots";
+import {
+  AdminSpotsRefreshContext,
+  AdminSpotsResultsContext,
+} from "@/contexts/admin-spots";
 import { isSpotPreview } from "@/features/spots/spot-preview";
 import type { AdminExplorerSpot } from "./SpotsExplorer";
 
@@ -25,6 +28,8 @@ export function AdminSpotActions(props: Props) {
   }
 
   if (isSpotPreview()) return null;
+
+  const results = use(AdminSpotsResultsContext);
 
   const archive = async () => {
     if (!window.confirm(`Archive “${props.spot.title}”?`)) return;
@@ -57,7 +62,7 @@ export function AdminSpotActions(props: Props) {
         <Button
           size="sm"
           variant="outline"
-          disabled={archiving}
+          disabled={archiving || results?.state === "refreshing"}
           onClick={archive}
         >
           {archiving ? "Archiving…" : "Archive"}

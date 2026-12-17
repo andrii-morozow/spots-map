@@ -1,8 +1,8 @@
-import type { ComponentProps, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { isSpotPreview } from "@/features/spots/spot-preview";
-import { SpotsSidebarContent } from "./SpotsSidebarContent";
 
-type Props = ComponentProps<typeof SpotsSidebarContent> & {
+type Props = {
+  children: ReactNode;
   eyebrow?: string;
   title: string;
   headerAction?: ReactNode;
@@ -12,7 +12,7 @@ export function SpotsSidebar({
   eyebrow,
   title,
   headerAction,
-  ...content
+  children,
 }: Props) {
   return (
     <aside className="flex min-h-0 flex-col border-b bg-background md:border-r md:border-b-0">
@@ -29,7 +29,7 @@ export function SpotsSidebar({
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-        <SpotsSidebarContent {...content} />
+        {children}
       </div>
     </aside>
   );

@@ -12,8 +12,16 @@ const map = vi.hoisted(() => ({
   setData: vi.fn(),
 }));
 
+const session = vi.hoisted(() => ({
+  isLoaded: true,
+  isSignedIn: false,
+  menuReady: false,
+}));
+
 vi.mock("@clerk/nextjs", () => ({
-  useUser: () => ({ isLoaded: true, isSignedIn: false }),
+  useUser: () => session,
+  UserButton: ({ fallback }: { fallback: ReactNode }) =>
+    session.menuReady ? <button aria-label="Account menu" /> : fallback,
   SignInButton: ({ children }: { children: ReactNode }) => children,
 }));
 
@@ -86,6 +94,9 @@ function emit(name: string) {
 describe("public explorer", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    session.isLoaded = true;
+    session.isSignedIn = false;
+    session.menuReady = false;
     map.bounds = [51, 50, 31, 30];
     vi.stubGlobal("fetch", request.mockReset());
   });
@@ -99,6 +110,30 @@ describe("public explorer", () => {
     emit("load");
     return view;
   }
+
+  it("shows an account skeleton until the session and Clerk menu are ready", () => {
+    session.isLoaded = false;
+    const { rerender } = render(<Home />);
+    const header = screen
+      .getByRole("heading", { name: "Spots" })
+      .closest("header")!;
+    const skeleton = () => header.querySelector('[data-slot="skeleton"]');
+    expect(skeleton()).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Sign in" }),
+    ).not.toBeInTheDocument();
+
+    session.isLoaded = true;
+    session.isSignedIn = true;
+    rerender(<Home />);
+    expect(screen.getByRole("link", { name: "Admin" })).toBeVisible();
+    expect(skeleton()).toBeVisible();
+
+    session.menuReady = true;
+    rerender(<Home />);
+    expect(screen.getByRole("button", { name: "Account menu" })).toBeVisible();
+    expect(skeleton()).not.toBeInTheDocument();
+  });
 
   it("reuses one circle layer as the sidebar empties and fills again", async () => {
     request
@@ -128,6 +163,7 @@ describe("public explorer", () => {
     map.bounds = [52, 51, 31, 30];
     emit("moveend");
     expect(await screen.findByText("No spots found.")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent("0 spots loaded");
     expect(map.setData).toHaveBeenLastCalledWith({
       type: "FeatureCollection",
       features: [],
@@ -142,6 +178,40 @@ describe("public explorer", () => {
     );
     expect(map.addSource).toHaveBeenCalledOnce();
     expect(map.addLayer).toHaveBeenCalledOnce();
+    expect(request).toHaveBeenCalledTimes(3);
+  });
+
+  it("keeps cards and markers until the latest viewport finishes refreshing", async () => {
+    const slow = Promise.withResolvers<Response>();
+    const latest = Promise.withResolvers<Response>();
+    request
+      .mockResolvedValueOnce(spots("Kyiv rail"))
+      .mockReturnValueOnce(slow.promise)
+      .mockReturnValueOnce(latest.promise);
+    await openMap();
+    const card = await screen.findByText("Kyiv rail");
+    expect(screen.getByRole("status")).toHaveTextContent("1 spot loaded");
+
+    emit("movestart");
+    map.bounds = [52, 51, 31, 30];
+    emit("moveend");
+    expect(screen.getByRole("status")).toHaveTextContent("Refreshing");
+    expect(screen.getByText("Kyiv rail")).toBe(card);
+    expect(map.setData).not.toHaveBeenCalled();
+
+    emit("movestart");
+    map.bounds = [53, 52, 31, 30];
+    emit("moveend");
+    await act(async () => slow.resolve(spots("Stale rail")));
+    expect(screen.getByText("Kyiv rail")).toBe(card);
+    expect(screen.getByRole("status")).toHaveTextContent("Refreshing");
+    expect(map.setData).not.toHaveBeenCalled();
+
+    await act(async () => latest.resolve(spots("New rail")));
+    expect(screen.getByText("New rail")).toBeVisible();
+    expect(screen.queryByText("Kyiv rail")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).not.toHaveTextContent("Refreshing");
+    expect(map.setData).toHaveBeenCalledOnce();
     expect(request).toHaveBeenCalledTimes(3);
   });
 
@@ -205,6 +275,26 @@ describe("public explorer", () => {
     );
     emit("moveend");
     expect(await screen.findByText("No spots found.")).toBeVisible();
+  });
+
+  it("clears the previous cards and markers when a refresh fails", async () => {
+    request
+      .mockResolvedValueOnce(spots("Kyiv rail"))
+      .mockResolvedValueOnce(new Response(null, { status: 500 }));
+    await openMap();
+    expect(await screen.findByText("Kyiv rail")).toBeVisible();
+
+    emit("movestart");
+    emit("moveend");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Spots could not be loaded",
+    );
+    expect(screen.queryByText("Kyiv rail")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Refreshing/)).not.toBeInTheDocument();
+    expect(map.setData).toHaveBeenCalledWith({
+      type: "FeatureCollection",
+      features: [],
+    });
   });
 
   it("ends sidebar loading if the map fails to start", async () => {

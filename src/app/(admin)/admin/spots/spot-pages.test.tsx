@@ -168,25 +168,20 @@ describe("admin spot form pages", () => {
 
     const title = screen.getByRole("textbox", { name: "Name" });
     expect(title).toHaveValue("");
-    await user.type(title, "Café Corner");
+    await user.click(title);
+    await user.paste("Café Corner");
     const slug = screen.getByRole("textbox", { name: "Slug" });
     expect(slug).toHaveValue("cafe-corner");
     await user.clear(slug);
-    await user.type(slug, "North_Corner");
+    await user.paste("North_Corner");
     await user.type(title, " Updated");
     expect(slug).toHaveValue("North_Corner");
-    await user.type(
-      screen.getByRole("textbox", { name: "Description" }),
-      "  A low concrete ledge.  ",
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: /^Sport types/ }),
-      "skate, bmx, skate",
-    );
-    await user.type(
-      screen.getByRole("textbox", { name: /^Spot types/ }),
-      "ledge, rail,  ledge, ",
-    );
+    await user.click(screen.getByRole("textbox", { name: "Description" }));
+    await user.paste("  A low concrete ledge.  ");
+    await user.click(screen.getByRole("textbox", { name: /^Sport types/ }));
+    await user.paste("skate, bmx, skate");
+    await user.click(screen.getByRole("textbox", { name: /^Spot types/ }));
+    await user.paste("ledge, rail,  ledge, ");
     const latitude = screen.getByRole("textbox", { name: "Latitude" });
     await user.type(latitude, "90.1");
     await user.type(
@@ -198,7 +193,7 @@ describe("admin spot form pages", () => {
     expect(mocks.fetch).not.toHaveBeenCalled();
 
     await user.clear(latitude);
-    await user.type(latitude, "50.45012345");
+    await user.paste("50.45012345");
     await user.click(screen.getByRole("button", { name: "Next" }));
     await user.click(screen.getByRole("button", { name: "Next" }));
     expect(screen.getByText("Step 3/3")).toBeVisible();

@@ -128,7 +128,7 @@ describe("SpotsExplorer", () => {
     await waitFor(() => expect(mocks.refresh).toHaveBeenCalledOnce());
   });
 
-  it("renders empty and error states", () => {
+  it("renders empty, error and accessible skeleton states", () => {
     const { rerender } = render(
       <SpotsExplorer sidebar={<PublicSpotsSidebar spots={[]} />} />,
     );
@@ -150,6 +150,10 @@ describe("SpotsExplorer", () => {
         sidebar={<PublicSpotsSidebar spots={[]} state="loading" />}
       />,
     );
-    expect(screen.getByRole("status")).toHaveTextContent("Loading spots");
+    const loading = screen.getByRole("status");
+    expect(loading).toHaveTextContent("Loading spots");
+    expect(
+      loading.querySelector('[aria-hidden="true"] [data-slot="skeleton"]'),
+    ).toBeInTheDocument();
   });
 });

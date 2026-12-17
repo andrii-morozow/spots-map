@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import AdminPage from "./page";
 import AdminExplorerLayout from "./layout";
@@ -57,6 +57,7 @@ describe("admin access", () => {
     const sidebar = within(screen.getByRole("complementary"));
     expect(sidebar.getByRole("heading", { name: "All spots" })).toBeVisible();
     expect(await sidebar.findByText("Spot draft")).toBeVisible();
+    expect(sidebar.getByRole("status")).toHaveTextContent("3 spots loaded");
     expect(sidebar.getByText("Spot published")).toBeVisible();
     expect(sidebar.getByText("Spot archived")).toBeVisible();
     expect(screen.getByRole("region", { name: "Map" })).toBeVisible();
@@ -70,18 +71,29 @@ describe("admin access", () => {
   it("reloads the same viewport after archiving a spot", async () => {
     vi.stubGlobal("confirm", () => true);
     const spot = { id: "1", title: "Ledge", sportTypes: [], spotTypes: [] };
+    const refresh = Promise.withResolvers<Response>();
     mocks.fetch
       .mockResolvedValueOnce(
         Response.json({ data: [{ ...spot, status: "draft" }] }),
       )
       .mockResolvedValueOnce(new Response(null, { status: 204 }))
-      .mockResolvedValueOnce(
-        Response.json({ data: [{ ...spot, status: "archived" }] }),
-      );
+      .mockReturnValueOnce(refresh.promise);
     render(await AdminExplorerLayout({ children: await AdminPage() }));
     fireEvent.click(await screen.findByRole("button", { name: "Archive" }));
 
+    expect(await screen.findByText(/Refreshing/)).toBeVisible();
+    expect(screen.getByText("Ledge")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Archive" })).toBeDisabled();
+    await act(async () =>
+      refresh.resolve(
+        Response.json({ data: [{ ...spot, status: "archived" }] }),
+      ),
+    );
     expect(await screen.findByText("archived")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Archive" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Refreshing/)).not.toBeInTheDocument();
     expect(screen.getByText("Ledge")).toBeVisible();
     expect(mocks.fetch.mock.calls[2][0]).toBe(
       "/api/admin/spots/?bbox=51,50,31,30",
