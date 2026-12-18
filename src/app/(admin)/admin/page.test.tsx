@@ -19,6 +19,7 @@ vi.mock("@clerk/nextjs", () => ({
 }));
 vi.mock("@/components/map/SpotsMap", () => import("@/mocks/spots-map"));
 vi.mock("next/navigation", () => ({
+  usePathname: () => "/admin/",
   useRouter: () => ({ refresh: vi.fn() }),
 }));
 vi.mock("@/components/auth/account-button", () => ({

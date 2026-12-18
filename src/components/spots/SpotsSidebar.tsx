@@ -15,7 +15,7 @@ export function SpotsSidebar({
   children,
 }: Props) {
   return (
-    <aside className="flex min-h-0 flex-col border-b bg-background md:border-r md:border-b-0">
+    <aside className="flex min-h-0 flex-col bg-background md:border-r">
       <header className="flex items-center justify-between gap-4 border-b px-5 py-5">
         <div>
           {eyebrow && (

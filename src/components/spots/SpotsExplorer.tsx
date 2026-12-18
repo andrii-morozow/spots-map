@@ -6,6 +6,7 @@ import {
   SpotSelectionContext,
   type SpotSelection,
 } from "@/contexts/spot-selection";
+import { ExplorerLayout } from "./ExplorerLayout";
 
 export type ExplorerSpot = {
   id: string;
@@ -21,9 +22,14 @@ export type AdminExplorerSpot = ExplorerSpot & { status: SpotStatus };
 
 type SpotsExplorerProps = SpotsMapProps & {
   sidebar: ReactNode;
+  formPath?: string;
 };
 
-export function SpotsExplorer({ sidebar, ...mapProps }: SpotsExplorerProps) {
+export function SpotsExplorer({
+  sidebar,
+  formPath,
+  ...mapProps
+}: SpotsExplorerProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [selection, setSelection] = useState<SpotSelection | null>(null);
@@ -37,19 +43,20 @@ export function SpotsExplorer({ sidebar, ...mapProps }: SpotsExplorerProps) {
   if (selection && !spotIds.has(selection.id)) setSelection(null);
 
   return (
-    <main className="grid h-dvh min-h-0 grid-cols-1 grid-rows-[minmax(0,60fr)_minmax(10rem,40fr)] overflow-hidden bg-background text-foreground md:grid-cols-[minmax(20rem,36%)_1fr] md:grid-rows-1">
-      <SpotHoverContext
-        value={{
-          highlightedId: hoveredId ?? focusedId,
-          onHover: setHoveredId,
-          onFocus: setFocusedId,
-        }}
-      >
-        <SpotSelectionContext value={{ selection, selectSpot: setSelection }}>
-          {sidebar}
-          <SpotsMap {...mapProps} />
-        </SpotSelectionContext>
-      </SpotHoverContext>
-    </main>
+    <SpotHoverContext
+      value={{
+        highlightedId: hoveredId ?? focusedId,
+        onHover: setHoveredId,
+        onFocus: setFocusedId,
+      }}
+    >
+      <SpotSelectionContext value={{ selection, selectSpot: setSelection }}>
+        <ExplorerLayout
+          sidebar={sidebar}
+          map={<SpotsMap {...mapProps} />}
+          formPath={formPath}
+        />
+      </SpotSelectionContext>
+    </SpotHoverContext>
   );
 }

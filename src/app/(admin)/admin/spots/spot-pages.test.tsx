@@ -13,9 +13,11 @@ const mocks = vi.hoisted(() => ({
   fetch: vi.fn<typeof fetch>(),
   replace: vi.fn(),
   refresh: vi.fn(),
+  pathname: vi.fn(() => "/admin/"),
 }));
 
 vi.mock("next/navigation", () => ({
+  usePathname: mocks.pathname,
   useRouter: () => ({ replace: mocks.replace, refresh: mocks.refresh }),
   notFound: () => {
     throw new Error("Not found");
@@ -72,7 +74,11 @@ describe("admin spot form pages", () => {
     const account = screen.getByRole("button", { name: "Account" });
     expect(await within(sidebar).findByText("Original plaza")).toBeVisible();
 
+    mocks.pathname.mockReturnValue("/admin/spots/new/");
     rerender(await AdminExplorerLayout({ children: await NewSpotPage() }));
+    expect(
+      screen.getByRole("button", { name: "Form", pressed: true }),
+    ).toBeVisible();
     expect(
       within(sidebar).getByRole("heading", { name: "Add spot" }),
     ).toBeVisible();
@@ -80,7 +86,12 @@ describe("admin spot form pages", () => {
       within(sidebar).queryByText("Original plaza"),
     ).not.toBeInTheDocument();
 
+    await userEvent.click(screen.getByRole("button", { name: "Map" }));
+    mocks.pathname.mockReturnValue(`/admin/spots/${id}/edit/`);
     rerender(await AdminExplorerLayout({ children: await editPage() }));
+    expect(
+      screen.getByRole("button", { name: "Form", pressed: true }),
+    ).toBeVisible();
     expect(
       within(sidebar).getByRole("heading", { name: "Edit spot" }),
     ).toBeVisible();
@@ -93,6 +104,30 @@ describe("admin spot form pages", () => {
     expect(screen.getByRole("region", { name: "Map" })).toBe(map);
     expect(screen.getByRole("button", { name: "Account" })).toBe(account);
     expect(screen.getAllByRole("main")).toHaveLength(1);
+
+    mocks.pathname.mockReturnValue("/admin/");
+    rerender(await AdminExplorerLayout({ children: await AdminPage() }));
+    expect(
+      screen.getByRole("button", { name: "List", pressed: true }),
+    ).toBeVisible();
+  });
+
+  it("opens a new spot on the form and keeps unsaved input across map switches", async () => {
+    const user = userEvent.setup();
+    mocks.pathname.mockReturnValue("/admin/spots/new/");
+    mocks.fetch.mockResolvedValueOnce(Response.json({ data: [] }));
+    render(await AdminExplorerLayout({ children: await NewSpotPage() }));
+
+    const form = screen.getByRole("button", { name: "Form", pressed: true });
+    const name = screen.getByRole("textbox", { name: "Name" });
+    await user.type(name, "River plaza");
+    await user.click(screen.getByRole("button", { name: "Map" }));
+    expect(form).toHaveAttribute("aria-pressed", "false");
+    await user.click(form);
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(
+      "River plaza",
+    );
+    expect(mocks.fetch).toHaveBeenCalledOnce();
   });
 
   it("redirects signed-out visitors before opening either form", async () => {

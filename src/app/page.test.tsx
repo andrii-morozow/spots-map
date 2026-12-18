@@ -121,6 +121,30 @@ describe("public explorer", () => {
     return view;
   }
 
+  it("starts on the map and preserves the list and viewport across mobile switches", async () => {
+    request.mockResolvedValueOnce(spots(rail.title));
+    await openMap();
+    const card = await screen.findByText(rail.title);
+    const mapButton = screen.getByRole("button", {
+      name: "Map",
+      pressed: true,
+    });
+    const listButton = screen.getByRole("button", {
+      name: "List",
+      pressed: false,
+    });
+
+    fireEvent.click(listButton);
+    expect(mapButton).toHaveAttribute("aria-pressed", "false");
+    expect(listButton).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(mapButton);
+    fireEvent.click(listButton);
+
+    expect(screen.getByText(rail.title)).toBe(card);
+    expect(map.created).toHaveBeenCalledOnce();
+    expect(request).toHaveBeenCalledOnce();
+  });
+
   it("shows an account skeleton until the session and Clerk menu are ready", () => {
     session.isLoaded = false;
     const { rerender } = render(<Home />);
