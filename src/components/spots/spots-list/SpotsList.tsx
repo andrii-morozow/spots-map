@@ -1,9 +1,11 @@
-import { memo, type ComponentProps } from "react";
+import { memo, type ComponentProps, type Ref } from "react";
 import type { SpotHover } from "@/contexts/spot-hover";
+import { cn } from "@/lib/utils";
 import { AdminSpotActions } from "../AdminSpotActions";
 import { SpotCard } from "../SpotCard";
 import type { AdminExplorerSpot, ExplorerSpot } from "../SpotsExplorer";
 import { useSpotListHover } from "./use-spot-list-hover";
+import { useSpotListSelection } from "./use-spot-list-selection";
 
 type Props =
   | { mode: "public"; spots: ExplorerSpot[] }
@@ -11,10 +13,16 @@ type Props =
 
 type CardProps = ComponentProps<typeof SpotCard>;
 type RowProps = CardProps &
-  Partial<Pick<SpotHover, "onHover" | "onFocus">> & { highlighted: boolean };
+  Partial<Pick<SpotHover, "onHover" | "onFocus">> & {
+    highlighted: boolean;
+    selected: boolean;
+    selectedRow: Ref<HTMLLIElement>;
+  };
 
 const SpotRow = memo(function SpotRow({
   highlighted,
+  selected,
+  selectedRow,
   onHover,
   onFocus,
   ...card
@@ -22,8 +30,15 @@ const SpotRow = memo(function SpotRow({
   const { id } = card.spot;
   return (
     <li
+      ref={selected ? selectedRow : null}
+      aria-current={selected || undefined}
       data-highlighted={highlighted || undefined}
-      className="p-4 data-highlighted:bg-violet-500/15 data-highlighted:shadow-[inset_3px_0_#a78bfa]"
+      className={cn(
+        "scroll-mt-10 p-4",
+        selected
+          ? "bg-violet-500/25 inset-ring-2 inset-ring-violet-400"
+          : "data-highlighted:bg-violet-500/15 data-highlighted:shadow-[inset_3px_0_#a78bfa]",
+      )}
       onMouseEnter={() => onHover?.(id)}
       onMouseLeave={() => onHover?.(null)}
       onFocus={() => {
@@ -42,12 +57,16 @@ const SpotRow = memo(function SpotRow({
 
 export function SpotsList(props: Props) {
   const { highlightedId, onHover, onFocus } = useSpotListHover();
+  const { selectedId, selectedRow, selectCard } = useSpotListSelection();
 
   const renderRow = (card: CardProps) => (
     <SpotRow
       key={card.spot.id}
       {...card}
       highlighted={highlightedId === card.spot.id}
+      selected={selectedId === card.spot.id}
+      selectedRow={selectedRow}
+      onSelectSpot={card.mode === "admin" ? selectCard : undefined}
       onHover={onHover}
       onFocus={onFocus}
     />

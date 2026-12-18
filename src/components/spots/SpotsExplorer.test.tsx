@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SpotsExplorer } from "./SpotsExplorer";
 import { AdminSpotsSidebar } from "./AdminSpotsSidebar";
@@ -107,6 +108,37 @@ describe("SpotsExplorer", () => {
     expect(screen.getByRole("listitem")).not.toHaveAttribute(
       "data-highlighted",
     );
+  });
+
+  it("selects an admin card by keyboard without selecting on Edit or Archive", async () => {
+    const user = userEvent.setup();
+    const rail = {
+      ...commonSpot,
+      status: "draft" as const,
+      latitude: 50,
+      longitude: 30,
+    };
+    const spots = [rail, { ...rail, id: "spot-2", title: "Plaza" }];
+    vi.stubGlobal("confirm", vi.fn().mockReturnValue(false));
+    render(
+      <SpotsExplorer
+        mode="admin"
+        spots={spots}
+        sidebar={<SpotsList mode="admin" spots={spots} />}
+      />,
+    );
+    const [first, second] = screen.getAllByRole("listitem");
+    await user.tab();
+    expect(screen.getByRole("button", { name: rail.title })).toHaveFocus();
+    await user.keyboard("{Enter}");
+    expect(first).toHaveAttribute("aria-current", "true");
+    const edit = screen.getAllByRole("link", { name: "Edit" })[1];
+    edit.addEventListener("click", (event) => event.preventDefault());
+    await user.click(edit);
+    await user.click(screen.getAllByRole("button", { name: "Archive" })[1]);
+    expect(first).toHaveAttribute("aria-current", "true");
+    expect(second).not.toHaveAttribute("aria-current");
+    expect(HTMLElement.prototype.scrollIntoView).not.toHaveBeenCalled();
   });
 
   it("shows admin status and route actions, then refreshes after archiving", async () => {

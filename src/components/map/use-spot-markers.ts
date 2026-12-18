@@ -5,6 +5,7 @@ import type {
 } from "maplibre-gl";
 import { use, useEffect } from "react";
 import { SpotHoverContext } from "@/contexts/spot-hover";
+import { SpotSelectionContext } from "@/contexts/spot-selection";
 import type { Spot } from "@/types/spot";
 
 export type SpotPoint = Pick<Spot, "id" | "longitude" | "latitude">;
@@ -24,11 +25,27 @@ function toGeoJSON(
   };
 }
 
+function useMarkerState(
+  map: MapLibreMap | undefined,
+  id: string | null | undefined,
+  key: "hover" | "selected",
+) {
+  useEffect(() => {
+    if (!map || !id) return;
+    const marker = { source: markerId, id };
+    map.setFeatureState(marker, { [key]: true });
+    return () => {
+      if (map.getSource(markerId)) map.removeFeatureState(marker, key);
+    };
+  }, [map, id, key]);
+}
+
 export function useSpotMarkers(
   map: MapLibreMap | undefined,
   spots?: readonly SpotPoint[],
 ) {
   const { highlightedId, onHover } = use(SpotHoverContext) ?? {};
+  const selectedId = use(SpotSelectionContext)?.selection?.id;
   const hasSpots = Boolean(spots?.length);
 
   useEffect(() => {
@@ -51,18 +68,32 @@ export function useSpotMarkers(
       paint: {
         "circle-radius": [
           "case",
+          ["boolean", ["feature-state", "selected"], false],
+          10,
           ["boolean", ["feature-state", "hover"], false],
           10,
           6,
         ],
         "circle-color": [
           "case",
+          ["boolean", ["feature-state", "selected"], false],
+          "#ffffff",
           ["boolean", ["feature-state", "hover"], false],
           "#a78bfa",
           "#7c3aed",
         ],
-        "circle-stroke-color": "#ffffff",
-        "circle-stroke-width": 2,
+        "circle-stroke-color": [
+          "case",
+          ["boolean", ["feature-state", "selected"], false],
+          "#8b5cf6",
+          "#ffffff",
+        ],
+        "circle-stroke-width": [
+          "case",
+          ["boolean", ["feature-state", "selected"], false],
+          4,
+          2,
+        ],
       },
     });
   }, [map, spots]);
@@ -80,12 +111,6 @@ export function useSpotMarkers(
     };
   }, [map, hasSpots, onHover]);
 
-  useEffect(() => {
-    if (!map || !highlightedId) return;
-    const marker = { source: markerId, id: highlightedId };
-    map.setFeatureState(marker, { hover: true });
-    return () => {
-      if (map.getSource(markerId)) map.removeFeatureState(marker, "hover");
-    };
-  }, [map, highlightedId]);
+  useMarkerState(map, highlightedId, "hover");
+  useMarkerState(map, selectedId, "selected");
 }

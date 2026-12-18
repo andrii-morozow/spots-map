@@ -19,9 +19,13 @@ const labels = (values: string[]) =>
     ? values.map((value) => value.replaceAll("_", " ")).join(", ")
     : "—";
 
-export function SpotCard({ mode, spot }: Props) {
+export function SpotCard({
+  mode,
+  spot,
+  onSelectSpot,
+}: Props & { onSelectSpot?: (id: string) => void }) {
   return (
-    <article className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 wrap-anywhere">
+    <article className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 wrap-anywhere">
       <div
         aria-hidden="true"
         className="grid h-16 w-20 place-items-center rounded-lg bg-muted text-muted-foreground"
@@ -30,7 +34,15 @@ export function SpotCard({ mode, spot }: Props) {
       </div>
       <div className="space-y-1">
         <h2 className="text-lg leading-tight font-semibold">
-          {mode === "public" && !isSpotPreview() ? (
+          {mode === "admin" && onSelectSpot ? (
+            <button
+              type="button"
+              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+              onClick={() => onSelectSpot(spot.id)}
+            >
+              {spot.title}
+            </button>
+          ) : mode === "public" && !isSpotPreview() ? (
             <Link
               href={`/spots/${spot.slug}`}
               prefetch={false}

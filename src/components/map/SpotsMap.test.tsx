@@ -9,6 +9,7 @@ import {
 import { Map, setWorkerUrl } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SpotsExplorer } from "@/components/spots/SpotsExplorer";
+import { SpotsList } from "@/components/spots/spots-list/SpotsList";
 import { SpotsMap } from "./SpotsMap";
 
 const map = vi.hoisted(() => ({
@@ -16,6 +17,8 @@ const map = vi.hoisted(() => ({
   addSource: vi.fn(),
   addLayer: vi.fn(),
   getSource: vi.fn(),
+  setFeatureState: vi.fn(),
+  removeFeatureState: vi.fn(),
   on: vi.fn().mockReturnValue({ unsubscribe: vi.fn() }),
   once: vi.fn(),
   off: vi.fn(),
@@ -28,6 +31,10 @@ const popup = vi.hoisted(() => ({
   addTo: vi.fn().mockReturnThis(),
   once: vi.fn(),
   remove: vi.fn(),
+}));
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ refresh: vi.fn() }),
 }));
 
 vi.mock("maplibre-gl", () => ({
@@ -46,12 +53,111 @@ vi.mock("maplibre-gl", () => ({
 describe("SpotsMap", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    map.getSource.mockImplementation(() =>
+      map.addSource.mock.calls.length ? { setData: vi.fn() } : undefined,
+    );
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
+
+  it.each(["public", "admin"] as const)(
+    "selects and reveals a %s row on each marker click and keeps selection across refreshes",
+    async (mode) => {
+      vi.stubEnv("NODE_ENV", "development");
+      vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
+      const request = vi.fn();
+      vi.stubGlobal("fetch", request);
+      const rail = {
+        id: "sample-rail",
+        slug: "rail",
+        title: "Rail",
+        city: "Kyiv",
+        latitude: 50.45,
+        longitude: 30.52,
+        difficulty: 3,
+        spotTypes: [],
+        sportTypes: [],
+        status: "published" as const,
+      };
+      const ledge = {
+        ...rail,
+        id: "sample-ledge",
+        slug: "ledge",
+        title: "Ledge",
+      };
+      const explorer = (spots: (typeof rail)[]) => (
+        <SpotsExplorer
+          mode={mode}
+          spots={spots}
+          sidebar={
+            mode === "admin" ? (
+              <SpotsList mode="admin" spots={spots} />
+            ) : (
+              <SpotsList mode="public" spots={spots} />
+            )
+          }
+        />
+      );
+      const { rerender } = render(explorer([rail, ledge]));
+      await waitFor(() => expect(map.once).toHaveBeenCalledOnce());
+      act(() => map.once.mock.calls[0][1]());
+      const click = map.on.mock.calls.find(([event]) => event === "click")![2];
+      const selectMarker = () =>
+        act(async () => {
+          await click({ features: [{ properties: { id: ledge.id } }] });
+        });
+      const [first, second] = screen.getAllByRole("listitem");
+      const scroll = vi.fn();
+      second.scrollIntoView = scroll;
+      const marker = { source: "spot-markers", id: ledge.id };
+      await selectMarker();
+      expect(second).toHaveAttribute("aria-current", "true");
+      expect(scroll).toHaveBeenCalledOnce();
+      expect(map.setFeatureState).toHaveBeenCalledWith(marker, {
+        selected: true,
+      });
+      expect(popup.addTo).toHaveBeenCalledWith(map);
+      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      act(() => popup.once.mock.calls[0][1]());
+      expect(second).toHaveAttribute("aria-current", "true");
+
+      fireEvent.mouseEnter(first);
+      expect(first).toHaveAttribute("data-highlighted");
+      expect(second).toHaveAttribute("aria-current", "true");
+      fireEvent.mouseLeave(first);
+      expect(scroll).toHaveBeenCalledOnce();
+      await selectMarker();
+      expect(scroll).toHaveBeenCalledTimes(2);
+      expect(request).not.toHaveBeenCalled();
+
+      if (mode === "admin") {
+        const closed = popup.remove.mock.calls.length;
+        fireEvent.click(screen.getByRole("button", { name: rail.title }));
+        expect(first).toHaveAttribute("aria-current", "true");
+        expect(second).not.toHaveAttribute("aria-current");
+        expect(map.setFeatureState).toHaveBeenCalledWith(
+          { source: "spot-markers", id: rail.id },
+          { selected: true },
+        );
+        expect(popup.remove).toHaveBeenCalledTimes(closed + 1);
+        await selectMarker();
+      }
+      const scrollCount = scroll.mock.calls.length;
+      rerender(explorer([{ ...ledge }, rail]));
+      expect(second).toHaveAttribute("aria-current", "true");
+      expect(scroll).toHaveBeenCalledTimes(scrollCount);
+      rerender(explorer([rail]));
+      expect(map.removeFeatureState).toHaveBeenCalledWith(marker, "selected");
+      rerender(explorer([rail, ledge]));
+      expect(screen.getAllByRole("listitem")[1]).not.toHaveAttribute(
+        "aria-current",
+      );
+      expect(map.addLayer).toHaveBeenCalledOnce();
+    },
+  );
 
   it.each([
     ["public", "/spots/kyiv-rail"],
