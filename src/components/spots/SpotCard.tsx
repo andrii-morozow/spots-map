@@ -33,6 +33,7 @@ export function SpotCard({ mode, spot }: Props) {
           {mode === "public" && !isSpotPreview() ? (
             <Link
               href={`/spots/${spot.slug}`}
+              prefetch={false}
               className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               {spot.title}

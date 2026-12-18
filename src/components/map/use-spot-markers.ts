@@ -3,7 +3,8 @@ import type {
   GeoJSONSourceSpecification,
   Map as MapLibreMap,
 } from "maplibre-gl";
-import { useEffect } from "react";
+import { use, useEffect } from "react";
+import { SpotHoverContext } from "@/contexts/spot-hover";
 import type { Spot } from "@/types/spot";
 
 export type SpotPoint = Pick<Spot, "id" | "longitude" | "latitude">;
@@ -27,6 +28,9 @@ export function useSpotMarkers(
   map: MapLibreMap | undefined,
   spots?: readonly SpotPoint[],
 ) {
+  const { highlightedId, onHover } = use(SpotHoverContext) ?? {};
+  const hasSpots = Boolean(spots?.length);
+
   useEffect(() => {
     if (!map) return;
 
@@ -39,17 +43,49 @@ export function useSpotMarkers(
       return;
     }
 
-    map.addSource(markerId, { type: "geojson", data });
+    map.addSource(markerId, { type: "geojson", promoteId: "id", data });
     map.addLayer({
       id: markerId,
       type: "circle",
       source: markerId,
       paint: {
-        "circle-radius": 6,
-        "circle-color": "#7c3aed",
+        "circle-radius": [
+          "case",
+          ["boolean", ["feature-state", "hover"], false],
+          10,
+          6,
+        ],
+        "circle-color": [
+          "case",
+          ["boolean", ["feature-state", "hover"], false],
+          "#a78bfa",
+          "#7c3aed",
+        ],
         "circle-stroke-color": "#ffffff",
         "circle-stroke-width": 2,
       },
     });
   }, [map, spots]);
+
+  useEffect(() => {
+    if (!map || !hasSpots || !onHover) return;
+    const move = map.on("mousemove", markerId, ({ features }) => {
+      const id = features?.[0]?.properties.id;
+      onHover(typeof id === "string" ? id : null);
+    });
+    const leave = map.on("mouseleave", markerId, () => onHover(null));
+    return () => {
+      move.unsubscribe();
+      leave.unsubscribe();
+    };
+  }, [map, hasSpots, onHover]);
+
+  useEffect(() => {
+    if (!map || !highlightedId) return;
+    const marker = { source: markerId, id: highlightedId };
+    map.setFeatureState(marker, { hover: true });
+    return () => {
+      if (map.getSource(markerId)) map.removeFeatureState(marker, "hover");
+    };
+  }, [map, highlightedId]);
 }

@@ -56,7 +56,9 @@ export function AdminSpotActions(props: Props) {
   return (
     <div className="mt-3 flex flex-wrap items-center gap-2">
       <Button asChild size="sm" variant="outline">
-        <Link href={`/admin/spots/${props.spot.id}/edit`}>Edit</Link>
+        <Link href={`/admin/spots/${props.spot.id}/edit`} prefetch={false}>
+          Edit
+        </Link>
       </Button>
       {props.spot.status !== "archived" && (
         <Button

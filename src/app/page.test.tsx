@@ -1,4 +1,10 @@
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Home from "./page";
@@ -10,6 +16,8 @@ const map = vi.hoisted(() => ({
   addSource: vi.fn(),
   addLayer: vi.fn(),
   setData: vi.fn(),
+  setFeatureState: vi.fn(),
+  removeFeatureState: vi.fn(),
 }));
 
 const session = vi.hoisted(() => ({
@@ -36,6 +44,8 @@ vi.mock("maplibre-gl", () => ({
     addControl = vi.fn();
     addLayer = map.addLayer;
     addSource = map.addSource;
+    setFeatureState = map.setFeatureState;
+    removeFeatureState = map.removeFeatureState;
     getSource = (id: string) =>
       map.addSource.mock.calls.some(([name]) => name === id)
         ? { setData: map.setData }
@@ -65,29 +75,29 @@ vi.mock("maplibre-gl", () => ({
 }));
 
 const request = vi.fn<typeof fetch>();
+const rail = {
+  id: "1",
+  title: "Kyiv rail",
+  slug: "kyiv-rail",
+  longitude: 30.52,
+  latitude: 50.45,
+  city: "Kyiv",
+  difficulty: 3,
+  sportTypes: ["skate"],
+  spotTypes: ["rail"],
+};
 const spots = (title?: string, truncated = false) =>
   Response.json({
-    data: title
-      ? [
-          {
-            id: "1",
-            title,
-            slug: "kyiv-rail",
-            longitude: 30.52,
-            latitude: 50.45,
-            city: "Kyiv",
-            difficulty: 3,
-            sportTypes: ["skate"],
-            spotTypes: ["rail"],
-          },
-        ]
-      : [],
+    data: title ? [{ ...rail, title }] : [],
     meta: { truncated },
   });
 
-function emit(name: string) {
+function emit(name: string, spotId?: string) {
   act(() => {
-    map.events.dispatchEvent(new Event(name));
+    const event = new Event(name);
+    if (spotId)
+      Object.assign(event, { features: [{ properties: { id: spotId } }] });
+    map.events.dispatchEvent(event);
   });
 }
 
@@ -135,7 +145,50 @@ describe("public explorer", () => {
     expect(skeleton()).not.toBeInTheDocument();
   });
 
-  it("reuses one circle layer as the sidebar empties and fills again", async () => {
+  it("synchronizes hover and focus without updating the marker source or viewport", async () => {
+    const ledge = {
+      ...rail,
+      id: "sample-ledge",
+      title: "Ledge",
+      slug: "ledge",
+      longitude: 30.55,
+    };
+    request.mockResolvedValueOnce(Response.json({ data: [rail, ledge] }));
+    await openMap();
+    const link = await screen.findByRole("link", { name: rail.title });
+    const [first, second] = screen.getAllByRole("listitem");
+    const marker = { source: "spot-markers", id: rail.id };
+
+    fireEvent.mouseEnter(first);
+    expect(map.setFeatureState).toHaveBeenCalledWith(marker, { hover: true });
+    fireEvent.mouseLeave(first);
+    expect(map.removeFeatureState).toHaveBeenCalledWith(marker, "hover");
+    expect(first).not.toHaveAttribute("data-highlighted");
+
+    act(() => link.focus());
+    expect(map.setFeatureState).toHaveBeenCalledTimes(2);
+    emit("mousemove", ledge.id);
+    expect(second).toHaveAttribute("data-highlighted");
+    expect(first).not.toHaveAttribute("data-highlighted");
+    expect(map.setFeatureState).toHaveBeenLastCalledWith(
+      { ...marker, id: ledge.id },
+      { hover: true },
+    );
+    emit("mousemove", ledge.id);
+    expect(map.setFeatureState).toHaveBeenCalledTimes(3);
+    emit("mouseleave");
+    expect(second).not.toHaveAttribute("data-highlighted");
+    expect(first).toHaveAttribute("data-highlighted");
+    act(() => link.blur());
+    expect(first).not.toHaveAttribute("data-highlighted");
+    expect(map.removeFeatureState).toHaveBeenLastCalledWith(marker, "hover");
+    expect(map.created).toHaveBeenCalledOnce();
+    expect(map.addLayer).toHaveBeenCalledOnce();
+    expect(map.setData).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledOnce();
+  });
+
+  it("reuses one circle layer and clears hover when a spot leaves the results", async () => {
     request
       .mockResolvedValueOnce(spots("Kyiv rail"))
       .mockResolvedValueOnce(spots())
@@ -144,6 +197,7 @@ describe("public explorer", () => {
     expect(await screen.findByText("Kyiv rail")).toBeVisible();
     expect(map.addSource).toHaveBeenCalledWith("spot-markers", {
       type: "geojson",
+      promoteId: "id",
       data: {
         type: "FeatureCollection",
         features: [
@@ -159,11 +213,17 @@ describe("public explorer", () => {
       expect.objectContaining({ type: "circle", source: "spot-markers" }),
     );
 
+    emit("mousemove", "1");
+    expect(screen.getByRole("listitem")).toHaveAttribute("data-highlighted");
     emit("movestart");
     map.bounds = [52, 51, 31, 30];
     emit("moveend");
     expect(await screen.findByText("No spots found.")).toBeVisible();
     expect(screen.getByRole("status")).toHaveTextContent("0 spots loaded");
+    expect(map.removeFeatureState).toHaveBeenCalledWith(
+      { source: "spot-markers", id: "1" },
+      "hover",
+    );
     expect(map.setData).toHaveBeenLastCalledWith({
       type: "FeatureCollection",
       features: [],
@@ -173,6 +233,9 @@ describe("public explorer", () => {
     map.bounds = [51, 50, 31, 30];
     emit("moveend");
     expect(await screen.findByText("Kyiv rail")).toBeVisible();
+    expect(screen.getByRole("listitem")).not.toHaveAttribute(
+      "data-highlighted",
+    );
     expect(map.setData).toHaveBeenLastCalledWith(
       map.addSource.mock.calls[0][1].data,
     );

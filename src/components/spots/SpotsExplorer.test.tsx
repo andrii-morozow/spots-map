@@ -15,10 +15,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: mocks.refresh }),
 }));
 vi.mock("next/link", () => ({
-  default: ({ href, children, ...props }: React.ComponentProps<"a">) => (
-    <a href={href} {...props}>
-      {children}
-    </a>
+  default: ({ href, children }: React.ComponentProps<"a">) => (
+    <a href={href}>{children}</a>
   ),
 }));
 
@@ -84,6 +82,31 @@ describe("SpotsExplorer", () => {
     expect(
       screen.queryByRole("link", { name: "Edit" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("highlights the admin row for keyboard actions and clears it when the wizard opens", () => {
+    const spot = {
+      ...commonSpot,
+      status: "draft" as const,
+      latitude: 50,
+      longitude: 30,
+    };
+    const list = <SpotsList mode="admin" spots={[spot]} />;
+    const { rerender } = render(
+      <SpotsExplorer mode="admin" spots={[spot]} sidebar={list} />,
+    );
+    const row = screen.getByRole("listitem");
+    fireEvent.focus(screen.getByRole("link", { name: "Edit" }));
+    expect(row).toHaveAttribute("data-highlighted");
+    fireEvent.blur(screen.getByRole("link", { name: "Edit" }));
+    expect(row).not.toHaveAttribute("data-highlighted");
+    fireEvent.mouseEnter(row);
+    expect(row).toHaveAttribute("data-highlighted");
+    rerender(<SpotsExplorer mode="admin" spots={[spot]} sidebar={<form />} />);
+    rerender(<SpotsExplorer mode="admin" spots={[spot]} sidebar={list} />);
+    expect(screen.getByRole("listitem")).not.toHaveAttribute(
+      "data-highlighted",
+    );
   });
 
   it("shows admin status and route actions, then refreshes after archiving", async () => {
