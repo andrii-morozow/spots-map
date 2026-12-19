@@ -6,9 +6,7 @@ import type {
 import { use, useEffect } from "react";
 import { SpotHoverContext } from "@/contexts/spot-hover";
 import { SpotSelectionContext } from "@/contexts/spot-selection";
-import type { Spot } from "@/types/spot";
-
-export type SpotPoint = Pick<Spot, "id" | "longitude" | "latitude">;
+import type { SpotPoint } from "@/features/spots/spot.types";
 
 export const markerId = "spot-markers";
 

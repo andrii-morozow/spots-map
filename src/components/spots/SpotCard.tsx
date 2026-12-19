@@ -2,16 +2,19 @@ import { Image02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { isSpotPreview } from "@/features/spots/spot-preview";
-import type { AdminExplorerSpot, ExplorerSpot } from "./SpotsExplorer";
+import type {
+  AdminSpotSummary,
+  PublicSpotSummary,
+} from "@/features/spots/spot.types";
 
 type Props =
   | {
       mode: "public";
-      spot: ExplorerSpot;
+      spot: PublicSpotSummary;
     }
   | {
       mode: "admin";
-      spot: AdminExplorerSpot;
+      spot: AdminSpotSummary;
     };
 
 const labels = (values: string[]) =>

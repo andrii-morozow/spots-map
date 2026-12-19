@@ -1,12 +1,9 @@
 import type { Map as MapLibreMap, Popup } from "maplibre-gl";
 import { use, useEffect, useState } from "react";
 import { flushSync } from "react-dom";
-import type { ExplorerSpot } from "@/components/spots/SpotsExplorer";
 import { SpotSelectionContext } from "@/contexts/spot-selection";
-import { markerId, type SpotPoint } from "./use-spot-markers";
-
-export type PopupSpot = SpotPoint &
-  Pick<ExplorerSpot, "title" | "slug" | "city" | "difficulty">;
+import type { PopupSpot } from "@/features/spots/spot.types";
+import { markerId } from "./use-spot-markers";
 
 export function useSpotPopup(
   map: MapLibreMap | undefined,

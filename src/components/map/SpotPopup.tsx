@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { isSpotPreview } from "@/features/spots/spot-preview";
-import type { PopupSpot } from "./use-spot-popup";
+import type { PopupSpot } from "@/features/spots/spot.types";
 import "./spot-popup.css";
 
 type Props = {

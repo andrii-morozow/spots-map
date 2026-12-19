@@ -1,15 +1,18 @@
 import { memo, type ComponentProps, type Ref } from "react";
 import type { SpotHover } from "@/contexts/spot-hover";
+import type {
+  AdminSpotSummary,
+  PublicSpotSummary,
+} from "@/features/spots/spot.types";
 import { cn } from "@/lib/utils";
 import { AdminSpotActions } from "../AdminSpotActions";
 import { SpotCard } from "../SpotCard";
-import type { AdminExplorerSpot, ExplorerSpot } from "../SpotsExplorer";
 import { useSpotListHover } from "./use-spot-list-hover";
 import { useSpotListSelection } from "./use-spot-list-selection";
 
 type Props =
-  | { mode: "public"; spots: ExplorerSpot[] }
-  | { mode: "admin"; spots: AdminExplorerSpot[] };
+  | { mode: "public"; spots: PublicSpotSummary[] }
+  | { mode: "admin"; spots: AdminSpotSummary[] };
 
 type CardProps = ComponentProps<typeof SpotCard>;
 type RowProps = CardProps &

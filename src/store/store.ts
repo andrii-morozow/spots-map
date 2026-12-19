@@ -1,4 +1,4 @@
-import type { Spot } from "@/types/spot";
+import type { Spot } from "@/server/db/schema/spots";
 
 export const spot: Spot = {
   id: "mock-spot",

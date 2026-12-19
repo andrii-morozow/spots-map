@@ -1,0 +1,42 @@
+import type { Rating } from "@/constants/spot-ratings";
+import type { SpotImage } from "@/server/db/schema/spot-images";
+import type { Spot } from "@/server/db/schema/spots";
+
+type SpotSummary = Pick<
+  Spot,
+  "id" | "slug" | "title" | "city" | "sportTypes" | "spotTypes"
+>;
+
+export type PublicSpotSummary = SpotSummary & { difficulty: Rating };
+export type AdminSpotSummary = SpotSummary &
+  Pick<Spot, "difficulty" | "status">;
+
+export type SpotPoint = Pick<Spot, "id" | "latitude" | "longitude">;
+export type PopupSpot = SpotPoint &
+  Pick<Spot, "title" | "slug" | "city" | "difficulty">;
+
+export type PublicSpotMarker = PublicSpotSummary &
+  SpotPoint & {
+    thumbnailUrl: string | null;
+  };
+
+export type AdminSpotMarker = AdminSpotSummary & SpotPoint;
+
+export type SpotMarkerByMode = {
+  public: PublicSpotMarker;
+  admin: AdminSpotMarker;
+};
+
+export type PublicSpotImage = Pick<
+  SpotImage,
+  "id" | "alt" | "width" | "height"
+>;
+
+export type PublicSpotDetail = PublicSpotSummary &
+  SpotPoint &
+  Pick<Spot, "description" | "address" | "country"> & {
+    access: Rating;
+    runup: Rating;
+    landing: Rating;
+    images: PublicSpotImage[];
+  };

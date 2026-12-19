@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import type { ExplorerSpot } from "./SpotsExplorer";
+import type { PublicSpotSummary } from "@/features/spots/spot.types";
 import { SpotsSidebar } from "./SpotsSidebar";
 import { SpotsSidebarContent } from "./SpotsSidebarContent";
 import { SpotsList } from "./spots-list/SpotsList";
@@ -8,7 +8,7 @@ type Props = Omit<
   ComponentProps<typeof SpotsSidebarContent>,
   "children" | "count"
 > & {
-  spots: ExplorerSpot[];
+  spots: PublicSpotSummary[];
   headerAction?: ReactNode;
 };
 

@@ -3,8 +3,8 @@ import "server-only";
 import { and, arrayContains, between, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/server/db";
 import { spotImages, spots } from "@/server/db/schema";
-import type { PublicSpotDetail, PublicSpotMarker } from "@/types/spot";
 import type { PublicSpotListQuery } from "./spot-list.schemas";
+import type { PublicSpotDetail, PublicSpotMarker } from "./spot.types";
 
 const markerLimit = 500;
 

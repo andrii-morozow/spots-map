@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PublicSpotMarker } from "@/features/spots/spot.types";
 import Home from "./page";
 
 const map = vi.hoisted(() => ({
@@ -85,7 +86,8 @@ const rail = {
   difficulty: 3,
   sportTypes: ["skate"],
   spotTypes: ["rail"],
-};
+  thumbnailUrl: null,
+} satisfies PublicSpotMarker;
 const spots = (title?: string, truncated = false) =>
   Response.json({
     data: title ? [{ ...rail, title }] : [],
@@ -260,8 +262,10 @@ describe("public explorer", () => {
     expect(screen.getByRole("listitem")).not.toHaveAttribute(
       "data-highlighted",
     );
-    expect(map.setData).toHaveBeenLastCalledWith(
-      map.addSource.mock.calls[0][1].data,
+    await waitFor(() =>
+      expect(map.setData).toHaveBeenLastCalledWith(
+        map.addSource.mock.calls[0][1].data,
+      ),
     );
     expect(map.addSource).toHaveBeenCalledOnce();
     expect(map.addLayer).toHaveBeenCalledOnce();

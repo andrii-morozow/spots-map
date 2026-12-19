@@ -7,13 +7,7 @@ import {
   adminSpotListQuerySchema,
   publicSpotListQuerySchema,
 } from "@/features/spots/spot-list.schemas";
-import type { PublicSpotMarker, Spot } from "@/types/spot";
-import type { AdminExplorerSpot } from "./SpotsExplorer";
-
-type SpotByMode = {
-  public: PublicSpotMarker;
-  admin: AdminExplorerSpot & Pick<Spot, "latitude" | "longitude">;
-};
+import type { SpotMarkerByMode } from "@/features/spots/spot.types";
 
 const sources = {
   public: { path: "/api/spots/", schema: publicSpotListQuerySchema },
@@ -27,15 +21,15 @@ export type ViewportState =
   | "empty"
   | "error";
 
-export type Results<Mode extends keyof SpotByMode> = {
-  spots: SpotByMode[Mode][];
+export type Results<Mode extends keyof SpotMarkerByMode> = {
+  spots: SpotMarkerByMode[Mode][];
   state: ViewportState;
   emptyMessage?: string;
   errorMessage?: string;
   truncated?: boolean;
 };
 
-async function fetchSpots<Mode extends keyof SpotByMode>(
+async function fetchSpots<Mode extends keyof SpotMarkerByMode>(
   mode: Mode,
   bbox: string,
   signal: AbortSignal,
@@ -48,7 +42,7 @@ async function fetchSpots<Mode extends keyof SpotByMode>(
     data,
     meta,
   }: {
-    data: SpotByMode[Mode][];
+    data: SpotMarkerByMode[Mode][];
     meta?: { truncated: boolean };
   } = await response.json();
   return {
@@ -58,7 +52,9 @@ async function fetchSpots<Mode extends keyof SpotByMode>(
   };
 }
 
-export function useViewportSpots<Mode extends keyof SpotByMode>(mode: Mode) {
+export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
+  mode: Mode,
+) {
   const latestViewport = useRef<Viewport | null>(null);
   const [results, setResults] = useState<Results<Mode>>({
     state: "loading",

@@ -1,11 +1,11 @@
+import type { SpotStatus, SpotType } from "@/constants/spot";
+import type { Rating } from "@/constants/spot-ratings";
 import type { AdminSpotListQuery } from "@/features/spots/spot-list.schemas";
 import type { SpotCreateInput } from "@/features/spots/spot.schemas";
 import type {
+  AdminSpotMarker,
   PublicSpotMarker,
-  Rating,
-  SpotStatus,
-  SpotType,
-} from "@/types/spot";
+} from "@/features/spots/spot.types";
 
 function skateSpot(
   slug: string,
@@ -15,7 +15,7 @@ function skateSpot(
   difficulty: Rating,
   spotTypes: SpotType[],
   status: SpotStatus = "published",
-): PublicSpotMarker & { status: SpotStatus } {
+): PublicSpotMarker & AdminSpotMarker {
   return {
     id: `sample-${slug}`,
     slug,

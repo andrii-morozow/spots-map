@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { PublicSpotSummary } from "@/features/spots/spot.types";
 import { SpotsExplorer } from "./SpotsExplorer";
 import { AdminSpotsSidebar } from "./AdminSpotsSidebar";
 import { PublicSpotsSidebar } from "./PublicSpotsSidebar";
@@ -27,9 +28,9 @@ const commonSpot = {
   slug: "river-ledge",
   city: "Bucharest",
   difficulty: 3,
-  sportTypes: ["skate"] as ["skate"],
-  spotTypes: ["ledge"] as ["ledge"],
-};
+  sportTypes: ["skate"],
+  spotTypes: ["ledge"],
+} satisfies PublicSpotSummary;
 
 describe("SpotsExplorer", () => {
   beforeEach(() => {

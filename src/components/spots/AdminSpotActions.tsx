@@ -9,9 +9,9 @@ import {
   AdminSpotsResultsContext,
 } from "@/contexts/admin-spots";
 import { isSpotPreview } from "@/features/spots/spot-preview";
-import type { AdminExplorerSpot } from "./SpotsExplorer";
+import type { AdminSpotSummary } from "@/features/spots/spot.types";
 
-type Props = { kind: "create" } | { kind: "spot"; spot: AdminExplorerSpot };
+type Props = { kind: "create" } | { kind: "spot"; spot: AdminSpotSummary };
 
 export function AdminSpotActions(props: Props) {
   const router = useRouter();

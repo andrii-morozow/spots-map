@@ -1,6 +1,5 @@
-import { useMemo, useState, type ReactNode } from "react";
-import type { SpotStatus, SportType, SpotType } from "@/constants/spot";
-import { SpotsMap, type SpotsMapProps } from "@/components/map/SpotsMap";
+import { useMemo, useState, type ComponentProps, type ReactNode } from "react";
+import { SpotsMap } from "@/components/map/SpotsMap";
 import { SpotHoverContext } from "@/contexts/spot-hover";
 import {
   SpotSelectionContext,
@@ -8,19 +7,7 @@ import {
 } from "@/contexts/spot-selection";
 import { ExplorerLayout } from "./ExplorerLayout";
 
-export type ExplorerSpot = {
-  id: string;
-  title: string;
-  slug: string;
-  city: string | null;
-  difficulty: number | null;
-  sportTypes: SportType[];
-  spotTypes: SpotType[];
-};
-
-export type AdminExplorerSpot = ExplorerSpot & { status: SpotStatus };
-
-type SpotsExplorerProps = SpotsMapProps & {
+type SpotsExplorerProps = ComponentProps<typeof SpotsMap> & {
   sidebar: ReactNode;
   formPath?: string;
 };

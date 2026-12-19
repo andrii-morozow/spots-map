@@ -2,14 +2,15 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Card, CardContent } from "@/components/ui/card";
+import type { PopupSpot } from "@/features/spots/spot.types";
 import { SpotPopup } from "./SpotPopup";
 import { useMap } from "./use-map";
 import { useMapStatus } from "./use-map-status";
 import { useMapViewport, type ViewportListener } from "./use-map-viewport";
 import { useSpotMarkers } from "./use-spot-markers";
-import { useSpotPopup, type PopupSpot } from "./use-spot-popup";
+import { useSpotPopup } from "./use-spot-popup";
 
-export type SpotsMapProps = {
+type SpotsMapProps = {
   mode?: "public" | "admin";
   spots?: readonly PopupSpot[];
   onViewportChange?: ViewportListener;

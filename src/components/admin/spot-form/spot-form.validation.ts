@@ -12,9 +12,10 @@ import {
   spotTypes,
   sportTypes,
   type SpotStatus,
+  type SpotType,
+  type SportType,
 } from "@/constants/spot";
-import type { Rating, SpotType, SportType } from "@/types/spot";
-import { ratings } from "@/constants/spot-ratings";
+import { ratings, type Rating } from "@/constants/spot-ratings";
 import { normalizeSpotSlug } from "@/features/spots/spot.schemas";
 import type { SpotFormValues } from "./spot-form.types";
 

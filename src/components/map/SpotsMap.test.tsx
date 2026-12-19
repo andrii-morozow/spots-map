@@ -10,6 +10,7 @@ import { Map, setWorkerUrl } from "maplibre-gl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SpotsExplorer } from "@/components/spots/SpotsExplorer";
 import { SpotsList } from "@/components/spots/spots-list/SpotsList";
+import type { AdminSpotMarker, PopupSpot } from "@/features/spots/spot.types";
 import { SpotsMap } from "./SpotsMap";
 
 const map = vi.hoisted(() => ({
@@ -80,8 +81,8 @@ describe("SpotsMap", () => {
         difficulty: 3,
         spotTypes: [],
         sportTypes: [],
-        status: "published" as const,
-      };
+        status: "published",
+      } satisfies AdminSpotMarker;
       const ledge = {
         ...rail,
         id: "sample-ledge",
@@ -180,7 +181,7 @@ describe("SpotsMap", () => {
         longitude: 30.52,
         latitude: 50.45,
         difficulty: mode === "admin" ? null : 3,
-      };
+      } satisfies PopupSpot;
       const { rerender } = render(<SpotsMap mode={mode} spots={[spot]} />);
       await waitFor(() => expect(map.once).toHaveBeenCalledOnce());
       act(() => map.once.mock.calls[0][1]());
