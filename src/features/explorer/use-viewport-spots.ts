@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   adminSpotListQuerySchema,
   publicSpotListQuerySchema,
+  type AdminSpotListQuery,
 } from "@/features/spots/spot-list.schemas";
 import type { SpotMarkerByMode } from "@/features/spots/spot.types";
 import type { ViewportBounds, ViewportEvent } from "./viewport.types";
@@ -9,6 +10,30 @@ import type { ViewportBounds, ViewportEvent } from "./viewport.types";
 const sources = {
   public: { path: "/api/spots/", schema: publicSpotListQuerySchema },
   admin: { path: "/api/admin/spots/", schema: adminSpotListQuerySchema },
+};
+
+type ViewportFilters = Omit<AdminSpotListQuery, "bbox">;
+
+function serializeFilters(
+  mode: keyof SpotMarkerByMode,
+  filters?: ViewportFilters,
+) {
+  if (!filters) return "";
+  const { sport, type, difficulty, status } = filters;
+  const city = filters.city?.trim();
+  const params = new URLSearchParams();
+  if (sport) params.set("sport", sport);
+  if (type) params.set("type", type);
+  if (difficulty !== undefined) params.set("difficulty", String(difficulty));
+  if (city) params.set("city", city);
+  if (mode === "admin" && status) params.set("status", status);
+  return params.toString();
+}
+
+type ViewportRequest = {
+  url: string;
+  controller: AbortController;
+  state: "pending" | "loaded" | "failed";
 };
 
 export type ViewportState =
@@ -27,13 +52,10 @@ export type Results<Mode extends keyof SpotMarkerByMode> = {
 };
 
 async function fetchSpots<Mode extends keyof SpotMarkerByMode>(
-  mode: Mode,
-  bbox: string,
+  url: string,
   signal: AbortSignal,
 ): Promise<Results<Mode>> {
-  const response = await fetch(`${sources[mode].path}?bbox=${bbox}`, {
-    signal,
-  });
+  const response = await fetch(url, { signal });
   if (!response.ok) throw new Error("Could not load spots");
   const {
     data,
@@ -51,15 +73,21 @@ async function fetchSpots<Mode extends keyof SpotMarkerByMode>(
 
 export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
   mode: Mode,
+  filters?: ViewportFilters,
 ) {
-  const latestRequest = useRef<{
-    bounds: ViewportBounds;
-    controller: AbortController;
-  } | null>(null);
+  const query = serializeFilters(mode, filters);
+  const latestRequest = useRef<ViewportRequest | null>(null);
+  const latestBounds = useRef<ViewportBounds | null>(null);
+  const [resultsMode, setResultsMode] = useState(mode);
   const [results, setResults] = useState<Results<Mode>>({
     state: "loading",
     spots: [],
   });
+
+  if (mode !== resultsMode) {
+    setResultsMode(mode);
+    setResults({ state: "loading", spots: [] });
+  }
 
   const cancel = useCallback(() => {
     latestRequest.current?.controller.abort();
@@ -68,11 +96,46 @@ export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
 
   useEffect(() => cancel, [cancel, mode]);
 
-  const onViewportChange = useCallback(
-    async (event: ViewportEvent) => {
+  const load = useCallback(
+    async (url: string) => {
       cancel();
-      if (event.type === "moving") return;
+      const controller = new AbortController();
+      const request: ViewportRequest = { url, controller, state: "pending" };
+      latestRequest.current = request;
+      setResults((previous) => {
+        if (previous.state === "loading") return previous;
+        if (previous.state === "error" || previous.emptyMessage) {
+          return { state: "loading", spots: [] };
+        }
+        return { ...previous, state: "refreshing" };
+      });
+      try {
+        const next = await fetchSpots<Mode>(url, controller.signal);
+        if (controller.signal.aborted) return;
+        request.state = "loaded";
+        setResults(next);
+      } catch {
+        if (controller.signal.aborted) return;
+        request.state = "failed";
+        setResults({
+          state: "error",
+          spots: [],
+          errorMessage: "Spots could not be loaded. Move the map to try again.",
+        });
+      }
+    },
+    [cancel],
+  );
+
+  const onViewportChange = useCallback(
+    (event: ViewportEvent) => {
+      latestBounds.current = event.type === "bounds" ? event.bounds : null;
+      if (event.type === "moving") {
+        if (latestRequest.current?.state === "pending") cancel();
+        return;
+      }
       if (event.type === "error") {
+        cancel();
         setResults({
           state: "error",
           spots: [],
@@ -84,6 +147,7 @@ export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
       const { north, south, east, west } = event.bounds;
       const bbox = [north, south, east, west].join(",");
       if (!sources[mode].schema.shape.bbox.safeParse(bbox).success) {
+        cancel();
         setResults({
           state: "empty",
           spots: [],
@@ -92,34 +156,24 @@ export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
         return;
       }
 
-      const controller = new AbortController();
-      latestRequest.current = { bounds: event.bounds, controller };
-      setResults((previous) => {
-        if (previous.state === "loading") return previous;
-        if (previous.state === "error" || previous.emptyMessage) {
-          return { state: "loading", spots: [] };
-        }
-        return { ...previous, state: "refreshing" };
-      });
-      try {
-        const next = await fetchSpots(mode, bbox, controller.signal);
-        if (!controller.signal.aborted) setResults(next);
-      } catch {
-        if (controller.signal.aborted) return;
-        setResults({
-          state: "error",
-          spots: [],
-          errorMessage: "Spots could not be loaded. Move the map to try again.",
-        });
-      }
+      const url = `${sources[mode].path}?bbox=${bbox}${query ? `&${query}` : ""}`;
+      const latest = latestRequest.current;
+      if (latest?.url === url && latest.state !== "failed") return;
+      return load(url);
     },
-    [cancel, mode],
+    [cancel, load, mode, query],
   );
 
-  const refresh = useCallback(() => {
-    const bounds = latestRequest.current?.bounds;
+  useEffect(() => {
+    const bounds = latestBounds.current;
     if (bounds) void onViewportChange({ type: "bounds", bounds });
   }, [onViewportChange]);
+
+  const refresh = useCallback(() => {
+    // During movement, invalidate the result and wait for settled bounds.
+    if (!latestBounds.current) cancel();
+    else if (latestRequest.current) void load(latestRequest.current.url);
+  }, [cancel, load]);
 
   return { results, onViewportChange, refresh };
 }

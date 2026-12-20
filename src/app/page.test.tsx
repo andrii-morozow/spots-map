@@ -141,8 +141,13 @@ describe("public explorer", () => {
     expect(listButton).toHaveAttribute("aria-pressed", "true");
     fireEvent.click(mapButton);
     fireEvent.click(listButton);
+    emit("movestart");
+    emit("moveend");
+    emit("moveend");
 
     expect(screen.getByText(rail.title)).toBe(card);
+    expect(screen.getByRole("status")).not.toHaveTextContent("Refreshing");
+    expect(map.setData).not.toHaveBeenCalled();
     expect(map.created).toHaveBeenCalledOnce();
     expect(request).toHaveBeenCalledOnce();
   });
@@ -376,6 +381,7 @@ describe("public explorer", () => {
     expect(await screen.findByText("Kyiv rail")).toBeVisible();
 
     emit("movestart");
+    map.bounds = [52, 51, 31, 30];
     emit("moveend");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Spots could not be loaded",
