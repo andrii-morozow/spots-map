@@ -1,13 +1,10 @@
-import { useCallback, useRef, useState } from "react";
-import type {
-  Viewport,
-  ViewportListener,
-} from "@/components/map/use-map-viewport";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   adminSpotListQuerySchema,
   publicSpotListQuerySchema,
 } from "@/features/spots/spot-list.schemas";
 import type { SpotMarkerByMode } from "@/features/spots/spot.types";
+import type { ViewportBounds, ViewportEvent } from "./viewport.types";
 
 const sources = {
   public: { path: "/api/spots/", schema: publicSpotListQuerySchema },
@@ -55,16 +52,27 @@ async function fetchSpots<Mode extends keyof SpotMarkerByMode>(
 export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
   mode: Mode,
 ) {
-  const latestViewport = useRef<Viewport | null>(null);
+  const latestRequest = useRef<{
+    bounds: ViewportBounds;
+    controller: AbortController;
+  } | null>(null);
   const [results, setResults] = useState<Results<Mode>>({
     state: "loading",
     spots: [],
   });
 
-  const onViewportChange = useCallback<ViewportListener>(
-    async (viewport) => {
-      latestViewport.current = viewport;
-      if (!viewport) {
+  const cancel = useCallback(() => {
+    latestRequest.current?.controller.abort();
+    latestRequest.current = null;
+  }, []);
+
+  useEffect(() => cancel, [cancel, mode]);
+
+  const onViewportChange = useCallback(
+    async (event: ViewportEvent) => {
+      cancel();
+      if (event.type === "moving") return;
+      if (event.type === "error") {
         setResults({
           state: "error",
           spots: [],
@@ -73,7 +81,7 @@ export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
         return;
       }
 
-      const { north, south, east, west, signal } = viewport;
+      const { north, south, east, west } = event.bounds;
       const bbox = [north, south, east, west].join(",");
       if (!sources[mode].schema.shape.bbox.safeParse(bbox).success) {
         setResults({
@@ -84,6 +92,8 @@ export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
         return;
       }
 
+      const controller = new AbortController();
+      latestRequest.current = { bounds: event.bounds, controller };
       setResults((previous) => {
         if (previous.state === "loading") return previous;
         if (previous.state === "error" || previous.emptyMessage) {
@@ -92,11 +102,10 @@ export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
         return { ...previous, state: "refreshing" };
       });
       try {
-        const next = await fetchSpots(mode, bbox, signal);
-        if (!signal.aborted && latestViewport.current === viewport)
-          setResults(next);
+        const next = await fetchSpots(mode, bbox, controller.signal);
+        if (!controller.signal.aborted) setResults(next);
       } catch {
-        if (signal.aborted || latestViewport.current !== viewport) return;
+        if (controller.signal.aborted) return;
         setResults({
           state: "error",
           spots: [],
@@ -104,12 +113,12 @@ export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
         });
       }
     },
-    [mode],
+    [cancel, mode],
   );
 
   const refresh = useCallback(() => {
-    const viewport = latestViewport.current;
-    if (viewport && !viewport.signal.aborted) onViewportChange({ ...viewport });
+    const bounds = latestRequest.current?.bounds;
+    if (bounds) void onViewportChange({ type: "bounds", bounds });
   }, [onViewportChange]);
 
   return { results, onViewportChange, refresh };

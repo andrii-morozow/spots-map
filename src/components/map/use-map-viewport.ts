@@ -1,39 +1,29 @@
 import type { Map as MapLibreMap } from "maplibre-gl";
 import { useEffect } from "react";
+import type { ViewportListener } from "@/features/explorer/viewport.types";
 import type { MapState } from "./use-map-status";
 
-export type Viewport = {
-  north: number;
-  south: number;
-  east: number;
-  west: number;
-  signal: AbortSignal;
-};
-
-export type ViewportListener = (viewport: Viewport | null) => void;
-
 function watchBounds(map: MapLibreMap, onViewportChange: ViewportListener) {
-  let current: AbortController | undefined;
-  const cancel = () => current?.abort();
-  const report = () => {
-    cancel();
-    current = new AbortController();
+  const reportMovement = () => onViewportChange({ type: "moving" });
+  const reportBounds = () => {
     const bounds = map.getBounds();
     onViewportChange({
-      north: bounds.getNorth(),
-      south: bounds.getSouth(),
-      east: bounds.getEast(),
-      west: bounds.getWest(),
-      signal: current.signal,
+      type: "bounds",
+      bounds: {
+        north: bounds.getNorth(),
+        south: bounds.getSouth(),
+        east: bounds.getEast(),
+        west: bounds.getWest(),
+      },
     });
   };
 
-  const start = map.on("movestart", cancel);
-  const end = map.on("moveend", report);
-  if (!map.isMoving()) report();
+  const start = map.on("movestart", reportMovement);
+  const end = map.on("moveend", reportBounds);
+  if (map.isMoving()) reportMovement();
+  else reportBounds();
 
   return () => {
-    cancel();
     start.unsubscribe();
     end.unsubscribe();
   };
@@ -45,7 +35,7 @@ export function useMapViewport(
 ) {
   useEffect(() => {
     if (!onViewportChange) return;
-    if (status === "error") onViewportChange(null);
+    if (status === "error") onViewportChange({ type: "error" });
     if (map) return watchBounds(map, onViewportChange);
   }, [map, status, onViewportChange]);
 }

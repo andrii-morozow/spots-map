@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext } from "react";
-import type { Results } from "@/components/spots/use-viewport-spots";
+import type { Results } from "@/features/explorer/use-viewport-spots";
 
 export const AdminSpotsResultsContext = createContext<Results<"admin"> | null>(
   null,

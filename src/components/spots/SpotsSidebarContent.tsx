@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
+import type { ViewportState } from "@/features/explorer/use-viewport-spots";
 import { Loader } from "./spots-list/Loader";
-import type { ViewportState } from "./use-viewport-spots";
 
 type Props = {
   children: ReactNode;

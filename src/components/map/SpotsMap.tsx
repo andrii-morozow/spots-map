@@ -2,11 +2,12 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Card, CardContent } from "@/components/ui/card";
+import type { ViewportListener } from "@/features/explorer/viewport.types";
 import type { PopupSpot } from "@/features/spots/spot.types";
 import { SpotPopup } from "./SpotPopup";
 import { useMap } from "./use-map";
 import { useMapStatus } from "./use-map-status";
-import { useMapViewport, type ViewportListener } from "./use-map-viewport";
+import { useMapViewport } from "./use-map-viewport";
 import { useSpotMarkers } from "./use-spot-markers";
 import { useSpotPopup } from "./use-spot-popup";
 

@@ -7,9 +7,9 @@ import {
   AccountButtonSkeleton,
 } from "@/components/auth/account-button";
 import { Button } from "@/components/ui/button";
+import { useViewportSpots } from "@/features/explorer/use-viewport-spots";
 import { PublicSpotsSidebar } from "./PublicSpotsSidebar";
 import { SpotsExplorer } from "./SpotsExplorer";
-import { useViewportSpots } from "./use-viewport-spots";
 
 function AccountActions() {
   const { isLoaded, isSignedIn } = useUser();

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import type { ViewportListener } from "@/components/map/use-map-viewport";
+import type { ViewportListener } from "@/features/explorer/viewport.types";
 
 export function SpotsMap({
   onViewportChange,
@@ -7,15 +7,10 @@ export function SpotsMap({
   onViewportChange?: ViewportListener;
 }) {
   useEffect(() => {
-    const controller = new AbortController();
     onViewportChange?.({
-      north: 51,
-      south: 50,
-      east: 31,
-      west: 30,
-      signal: controller.signal,
+      type: "bounds",
+      bounds: { north: 51, south: 50, east: 31, west: 30 },
     });
-    return () => controller.abort();
   }, [onViewportChange]);
   return <section aria-label="Map" />;
 }
