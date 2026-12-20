@@ -4,8 +4,7 @@ import type {
   Map as MapLibreMap,
 } from "maplibre-gl";
 import { use, useEffect } from "react";
-import { SpotHoverContext } from "@/contexts/spot-hover";
-import { SpotSelectionContext } from "@/contexts/spot-selection";
+import { SpotInteractionsContext } from "@/features/explorer/spot-interactions";
 import type { SpotPoint } from "@/features/spots/spot.types";
 
 export const markerId = "spot-markers";
@@ -42,8 +41,8 @@ export function useSpotMarkers(
   map: MapLibreMap | undefined,
   spots?: readonly SpotPoint[],
 ) {
-  const { highlightedId, onHover } = use(SpotHoverContext) ?? {};
-  const selectedId = use(SpotSelectionContext)?.selection?.id;
+  const { highlightedId, onHover, selection } =
+    use(SpotInteractionsContext) ?? {};
   const hasSpots = Boolean(spots?.length);
 
   useEffect(() => {
@@ -110,5 +109,5 @@ export function useSpotMarkers(
   }, [map, hasSpots, onHover]);
 
   useMarkerState(map, highlightedId, "hover");
-  useMarkerState(map, selectedId, "selected");
+  useMarkerState(map, selection?.id, "selected");
 }

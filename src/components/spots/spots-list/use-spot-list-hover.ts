@@ -1,8 +1,9 @@
 import { use, useEffect } from "react";
-import { SpotHoverContext } from "@/contexts/spot-hover";
+import { SpotInteractionsContext } from "@/features/explorer/spot-interactions";
 
 export function useSpotListHover() {
-  const { highlightedId, onHover, onFocus } = use(SpotHoverContext) ?? {};
+  const { highlightedId, onHover, onFocus } =
+    use(SpotInteractionsContext) ?? {};
 
   // The admin wizard replaces the list without unmounting the map.
   useEffect(() => {

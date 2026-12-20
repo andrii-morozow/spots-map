@@ -105,9 +105,11 @@ describe("SpotsMap", () => {
       const { rerender } = render(explorer([rail, ledge]));
       await waitFor(() => expect(map.once).toHaveBeenCalledOnce());
       act(() => map.once.mock.calls[0][1]());
-      const click = map.on.mock.calls.find(([event]) => event === "click")![2];
       const selectMarker = () =>
         act(async () => {
+          const click = map.on.mock.calls.findLast(
+            ([event]) => event === "click",
+          )![2];
           await click({ features: [{ properties: { id: ledge.id } }] });
         });
       const [first, second] = screen.getAllByRole("listitem");
@@ -123,7 +125,10 @@ describe("SpotsMap", () => {
       expect(popup.addTo).toHaveBeenCalledWith(map);
       expect(screen.queryByRole("link")).not.toBeInTheDocument();
       act(() => popup.once.mock.calls[0][1]());
+      rerender(explorer([rail, { ...ledge }]));
       expect(second).toHaveAttribute("aria-current", "true");
+      expect(popup.addTo).toHaveBeenCalledOnce();
+      expect(popup.setDOMContent.mock.calls[0][0]).toBeEmptyDOMElement();
 
       fireEvent.mouseEnter(first);
       expect(first).toHaveAttribute("data-highlighted");
@@ -147,12 +152,25 @@ describe("SpotsMap", () => {
         await selectMarker();
       }
       const scrollCount = scroll.mock.calls.length;
-      rerender(explorer([{ ...ledge }, rail]));
+      const closed = popup.remove.mock.calls.length;
+      const opened = popup.addTo.mock.calls.length;
+      const content = within(popup.setDOMContent.mock.calls.at(-1)![0]);
+      rerender(
+        explorer([{ ...ledge, title: "New ledge", longitude: 30.6 }, rail]),
+      );
+      expect(content.getByRole("heading")).toHaveTextContent("New ledge");
+      expect(popup.setLngLat).toHaveBeenLastCalledWith([30.6, ledge.latitude]);
+      expect(popup.remove).toHaveBeenCalledTimes(closed);
+      expect(popup.addTo).toHaveBeenCalledTimes(opened);
       expect(second).toHaveAttribute("aria-current", "true");
       expect(scroll).toHaveBeenCalledTimes(scrollCount);
       rerender(explorer([rail]));
+      expect(popup.remove).toHaveBeenCalledTimes(closed + 1);
+      expect(content.queryByRole("heading")).toBeNull();
       expect(map.removeFeatureState).toHaveBeenCalledWith(marker, "selected");
       rerender(explorer([rail, ledge]));
+      expect(popup.addTo).toHaveBeenCalledTimes(opened);
+      expect(content.queryByRole("heading")).toBeNull();
       expect(screen.getAllByRole("listitem")[1]).not.toHaveAttribute(
         "aria-current",
       );

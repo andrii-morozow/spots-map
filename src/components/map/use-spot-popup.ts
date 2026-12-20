@@ -1,7 +1,6 @@
 import type { Map as MapLibreMap, Popup } from "maplibre-gl";
-import { use, useEffect, useState } from "react";
-import { flushSync } from "react-dom";
-import { SpotSelectionContext } from "@/contexts/spot-selection";
+import { use, useEffect, useLayoutEffect, useState } from "react";
+import { SpotInteractionsContext } from "@/features/explorer/spot-interactions";
 import type { PopupSpot } from "@/features/spots/spot.types";
 import { markerId } from "./use-spot-markers";
 
@@ -9,58 +8,72 @@ export function useSpotPopup(
   map: MapLibreMap | undefined,
   spots?: readonly PopupSpot[],
 ) {
-  const { selection, selectSpot } = use(SpotSelectionContext) ?? {};
-  const [active, setActive] = useState<{
-    spot: PopupSpot;
+  const interactions = use(SpotInteractionsContext);
+  const selectSpot = interactions?.selectSpot;
+  const [open, setOpen] = useState<{
+    id: string;
+    popup: Popup;
     container: HTMLElement;
-    onClose: () => void;
   } | null>(null);
 
-  useEffect(() => {
-    if (active && selection && active.spot.id !== selection.id)
-      active.onClose();
-  }, [active, selection]);
+  const spot = interactions
+    ? interactions.selectedSpot
+    : open && spots?.find((item) => item.id === open.id);
+  if (open && open.id !== spot?.id) setOpen(null);
 
   useEffect(() => {
     if (!map || !spots?.length) return;
-    let popup: Popup | undefined;
     let disposed = false;
 
     const click = map.on("click", markerId, async ({ features }) => {
       const id = features?.[0]?.properties.id;
-      const spot = spots.find((item) => item.id === id);
-      if (!spot) return;
+      if (typeof id !== "string" || !spots.some((spot) => spot.id === id))
+        return;
 
       const { Popup } = await import("maplibre-gl");
       if (disposed) return;
-      popup?.remove();
-      const container = document.createElement("div");
-      const current = new Popup({
-        offset: 14,
-        closeButton: false,
-        className: "spot-popup",
-      });
-      // MapLibre measures the rendered content in addTo to choose its anchor.
-      flushSync(() => {
-        selectSpot?.({ id: spot.id, source: "marker" });
-        setActive({ spot, container, onClose: () => current.remove() });
-      });
-      popup = current
-        .setLngLat([spot.longitude, spot.latitude])
-        .setDOMContent(container)
-        .addTo(map);
-      popup.once("close", () => {
-        popup = undefined;
-        setActive(null);
+      selectSpot?.({ id, source: "marker" });
+      setOpen({
+        id,
+        popup: new Popup({
+          offset: 14,
+          closeButton: false,
+          className: "spot-popup",
+        }),
+        container: document.createElement("div"),
       });
     });
 
     return () => {
       disposed = true;
       click.unsubscribe();
-      popup?.remove();
     };
   }, [map, spots, selectSpot]);
 
-  return active;
+  const longitude = spot?.longitude;
+  const latitude = spot?.latitude;
+  useLayoutEffect(() => {
+    if (open && longitude !== undefined && latitude !== undefined) {
+      open.popup.setLngLat([longitude, latitude]);
+    }
+  }, [open, longitude, latitude]);
+
+  // MapLibre measures the rendered portal in addTo to choose its anchor.
+  useLayoutEffect(() => {
+    if (!map || !open) return;
+    const { popup, container } = open;
+    popup.setDOMContent(container).addTo(map);
+    let closed = false;
+    popup.once("close", () => {
+      closed = true;
+      setOpen((current) => (current === open ? null : current));
+    });
+    return () => {
+      if (!closed) popup.remove();
+    };
+  }, [map, open]);
+
+  return open && spot
+    ? { spot, container: open.container, onClose: () => setOpen(null) }
+    : null;
 }

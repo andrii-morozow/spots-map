@@ -111,6 +111,29 @@ describe("SpotsExplorer", () => {
     );
   });
 
+  it("forgets a focused spot that leaves the results while another spot is hovered", () => {
+    const ledge = { ...commonSpot, latitude: 50, longitude: 30 };
+    const rail = { ...ledge, id: "spot-2", title: "Rail", slug: "rail" };
+    const explorer = (spots: (typeof ledge)[]) => (
+      <SpotsExplorer
+        spots={spots}
+        sidebar={<PublicSpotsSidebar spots={spots} />}
+      />
+    );
+    const { rerender } = render(explorer([ledge, rail]));
+    const [first, second] = screen.getAllByRole("listitem");
+    fireEvent.focus(screen.getByRole("link", { name: ledge.title }));
+    expect(first).toHaveAttribute("data-highlighted");
+    fireEvent.mouseEnter(second);
+    rerender(explorer([rail]));
+    expect(second).toHaveAttribute("data-highlighted");
+    rerender(explorer([ledge, rail]));
+    fireEvent.mouseLeave(second);
+    expect(screen.getAllByRole("listitem")[0]).not.toHaveAttribute(
+      "data-highlighted",
+    );
+  });
+
   it("selects an admin card by keyboard without selecting on Edit or Archive", async () => {
     const user = userEvent.setup();
     const rail = {

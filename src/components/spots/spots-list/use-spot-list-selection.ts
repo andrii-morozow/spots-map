@@ -1,8 +1,8 @@
 import { use, useCallback, useEffect, useRef } from "react";
-import { SpotSelectionContext } from "@/contexts/spot-selection";
+import { SpotInteractionsContext } from "@/features/explorer/spot-interactions";
 
 export function useSpotListSelection() {
-  const { selection, selectSpot } = use(SpotSelectionContext) ?? {};
+  const { selection, selectSpot } = use(SpotInteractionsContext) ?? {};
   const selectedRow = useRef<HTMLLIElement>(null);
   const selectCard = useCallback(
     (id: string) => selectSpot?.({ id, source: "card" }),

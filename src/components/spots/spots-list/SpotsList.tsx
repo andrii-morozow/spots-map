@@ -1,5 +1,5 @@
 import { memo, type ComponentProps, type Ref } from "react";
-import type { SpotHover } from "@/contexts/spot-hover";
+import type { SpotInteractions } from "@/features/explorer/spot-interactions";
 import type {
   AdminSpotSummary,
   PublicSpotSummary,
@@ -16,7 +16,7 @@ type Props =
 
 type CardProps = ComponentProps<typeof SpotCard>;
 type RowProps = CardProps &
-  Partial<Pick<SpotHover, "onHover" | "onFocus">> & {
+  Partial<Pick<SpotInteractions, "onHover" | "onFocus">> & {
     highlighted: boolean;
     selected: boolean;
     selectedRow: Ref<HTMLLIElement>;
