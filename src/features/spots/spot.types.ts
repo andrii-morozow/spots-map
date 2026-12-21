@@ -15,10 +15,15 @@ export type SpotPoint = Pick<Spot, "id" | "latitude" | "longitude">;
 export type PopupSpot = SpotPoint &
   Pick<Spot, "title" | "slug" | "city" | "difficulty">;
 
-export type PublicSpotMarker = PublicSpotSummary &
-  SpotPoint & {
-    thumbnailUrl: string | null;
+export type PublicSpot = PublicSpotSummary &
+  SpotPoint &
+  Pick<Spot, "description" | "address" | "country"> & {
+    access: Rating;
+    runup: Rating;
+    landing: Rating;
   };
+
+export type PublicSpotMarker = PublicSpot & { thumbnailUrl: string | null };
 
 export type AdminSpotMarker = AdminSpotSummary & SpotPoint;
 
@@ -32,11 +37,4 @@ export type PublicSpotImage = Pick<
   "id" | "alt" | "width" | "height"
 >;
 
-export type PublicSpotDetail = PublicSpotSummary &
-  SpotPoint &
-  Pick<Spot, "description" | "address" | "country"> & {
-    access: Rating;
-    runup: Rating;
-    landing: Rating;
-    images: PublicSpotImage[];
-  };
+export type PublicSpotDetail = PublicSpot & { images: PublicSpotImage[] };

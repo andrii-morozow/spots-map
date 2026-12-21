@@ -2,23 +2,35 @@ import "server-only";
 
 import { and, arrayContains, between, eq, inArray } from "drizzle-orm";
 import { getDb } from "@/server/db";
-import { spotImages, spots } from "@/server/db/schema";
+import { spotImages, spots, type Spot } from "@/server/db/schema";
+import { markerLimit, viewportResult } from "./server/spot-viewport";
 import type { PublicSpotListQuery } from "./spot-list.schemas";
-import type { PublicSpotDetail, PublicSpotMarker } from "./spot.types";
+import type {
+  PublicSpot,
+  PublicSpotDetail,
+  PublicSpotMarker,
+} from "./spot.types";
 
-const markerLimit = 500;
-
-const publicSpotFields = {
-  id: spots.id,
-  slug: spots.slug,
-  title: spots.title,
-  latitude: spots.latitude,
-  longitude: spots.longitude,
-  difficulty: spots.difficulty,
-  sportTypes: spots.sportTypes,
-  spotTypes: spots.spotTypes,
-  city: spots.city,
-};
+// Only publish spot content. New database columns must stay private by default.
+function toPublicSpot(spot: Pick<Spot, keyof PublicSpot>): PublicSpot {
+  return {
+    id: spot.id,
+    title: spot.title,
+    slug: spot.slug,
+    description: spot.description,
+    latitude: spot.latitude,
+    longitude: spot.longitude,
+    address: spot.address,
+    city: spot.city,
+    country: spot.country,
+    sportTypes: spot.sportTypes,
+    spotTypes: spot.spotTypes,
+    difficulty: spot.difficulty!,
+    access: spot.access!,
+    runup: spot.runup!,
+    landing: spot.landing!,
+  };
+}
 
 export async function listPublicSpots({
   bbox,
@@ -28,7 +40,7 @@ export async function listPublicSpots({
   city,
 }: PublicSpotListQuery) {
   const rows = await getDb()
-    .select(publicSpotFields)
+    .select()
     .from(spots)
     .where(
       and(
@@ -45,12 +57,11 @@ export async function listPublicSpots({
     .limit(markerLimit);
 
   const data: PublicSpotMarker[] = rows.map((row) => ({
-    ...row,
-    difficulty: row.difficulty!,
+    ...toPublicSpot(row),
     thumbnailUrl: null,
   }));
 
-  return { data, meta: { truncated: data.length === markerLimit } };
+  return viewportResult(data);
 }
 
 export async function getPublicSpotBySlug(
@@ -59,10 +70,18 @@ export async function getPublicSpotBySlug(
   const rows = await getDb()
     .select({
       spot: {
-        ...publicSpotFields,
+        id: spots.id,
+        title: spots.title,
+        slug: spots.slug,
         description: spots.description,
+        latitude: spots.latitude,
+        longitude: spots.longitude,
         address: spots.address,
+        city: spots.city,
         country: spots.country,
+        sportTypes: spots.sportTypes,
+        spotTypes: spots.spotTypes,
+        difficulty: spots.difficulty,
         access: spots.access,
         runup: spots.runup,
         landing: spots.landing,
@@ -91,11 +110,7 @@ export async function getPublicSpotBySlug(
   if (!spot) return null;
 
   return {
-    ...spot,
-    difficulty: spot.difficulty!,
-    access: spot.access!,
-    runup: spot.runup!,
-    landing: spot.landing!,
+    ...toPublicSpot(spot),
     images: rows.flatMap(({ image }) => (image ? [image] : [])),
   };
 }

@@ -69,6 +69,24 @@ describe("admin access", () => {
     );
   });
 
+  it("shows the zoom hint when the admin viewport is truncated", async () => {
+    const spot = {
+      id: "1",
+      title: "Rail",
+      status: "draft",
+      sportTypes: [],
+      spotTypes: [],
+    };
+    mocks.fetch.mockResolvedValueOnce(
+      Response.json({ data: [spot], meta: { truncated: true } }),
+    );
+    render(await AdminExplorerLayout({ children: await AdminPage() }));
+    expect(await screen.findByText("Rail")).toBeVisible();
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Zoom in to see more.",
+    );
+  });
+
   it("reloads the same viewport after archiving a spot", async () => {
     vi.stubGlobal("confirm", () => true);
     const spot = { id: "1", title: "Ledge", sportTypes: [], spotTypes: [] };

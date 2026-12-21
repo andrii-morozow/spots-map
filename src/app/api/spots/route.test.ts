@@ -1,5 +1,6 @@
 import { drizzle, type RemoteCallback } from "drizzle-orm/pg-proxy";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as samples from "@/mocks/skate-spots";
 import { GET } from "./route";
 import { GET as getBySlug } from "./[slug]/route";
 
@@ -9,17 +10,30 @@ vi.mock("server-only", () => ({}));
 vi.mock("@/server/db", () => ({ getDb: () => drizzle(query) }));
 
 const bbox = "bbox=51,50,31,30";
-const marker = {
+const spot = {
   id: "62afdb30-96c8-4efb-8766-60ee0864f0ea",
-  slug: "kyiv-rail",
   title: "Kyiv rail",
+  slug: "kyiv-rail",
+  description: "Rail by the river",
   latitude: 50.45,
   longitude: 30.52,
-  difficulty: 3,
+  address: "Riverside Park",
+  city: "Kyiv",
+  country: "Ukraine",
   sportTypes: ["skate", "bmx"],
   spotTypes: ["rail"],
-  city: "Kyiv",
+  difficulty: 3,
+  access: 5,
+  runup: 4,
+  landing: 2,
 };
+const publishedRow = Object.values({
+  ...spot,
+  status: "published",
+  createdBy: "user_admin",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-02T00:00:00.000Z",
+});
 
 function list(params: string) {
   return GET(new Request(`http://localhost/api/spots?${params}`));
@@ -30,12 +44,16 @@ beforeEach(() => {
 });
 
 describe("GET /api/spots", () => {
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
 
   it("previews only published samples within the viewport without a database", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
-    const { data } = await (await list(bbox)).json();
+    const { data, meta } = await (await list(bbox)).json();
+    expect(meta).toEqual({ truncated: false });
     expect(data).toHaveLength(7);
     for (const spot of data) {
       expect(spot).toMatchObject({ city: "Kyiv", sportTypes: ["skate"] });
@@ -43,7 +61,19 @@ describe("GET /api/spots", () => {
     }
     const berest = await list("bbox=50.46,50.459,30.419,30.418");
     expect(await berest.json()).toMatchObject({
-      data: [{ title: "Berest", spotTypes: ["skatepark"] }],
+      data: [
+        {
+          title: "Berest",
+          spotTypes: ["skatepark"],
+          description: samples.berest.description,
+          address: null,
+          country: "Ukraine",
+          access: 5,
+          runup: 5,
+          landing: 5,
+          thumbnailUrl: null,
+        },
+      ],
     });
     const lviv = await list("bbox=49.837,49.835,24.007,24.005");
     expect(await lviv.json()).toMatchObject({
@@ -56,6 +86,24 @@ describe("GET /api/spots", () => {
     expect(query).not.toHaveBeenCalled();
   });
 
+  it("applies the preview cap after excluding unpublished spots", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
+    const [sample] = samples.listSampleSpots({ status: "published" });
+    vi.spyOn(samples, "listSampleSpots").mockReturnValueOnce([
+      { ...sample, status: "draft" },
+      ...Array.from({ length: 501 }, (_, i) => ({ ...sample, id: String(i) })),
+    ]);
+
+    const { data, meta } = await (await list(bbox)).json();
+    expect(data).toHaveLength(500);
+    expect(data[0].id).toBe("0");
+    expect(data.at(-1).id).toBe("499");
+    expect(data[0]).not.toHaveProperty("status");
+    expect(meta).toEqual({ truncated: true });
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("uses the database when local samples are disabled", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", "false");
@@ -63,21 +111,20 @@ describe("GET /api/spots", () => {
     expect(query).toHaveBeenCalledOnce();
   });
 
-  it("only selects public marker fields within the requested bounds", async () => {
-    query.mockResolvedValueOnce({ rows: [Object.values(marker)] });
+  it("returns full published spot data within bounds and keeps admin metadata private", async () => {
+    query.mockResolvedValueOnce({ rows: [publishedRow] });
 
     const response = await list(`${bbox}&status=draft&status=archived`);
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({
-      data: [{ ...marker, thumbnailUrl: null }],
+      data: [{ ...spot, thumbnailUrl: null }],
       meta: { truncated: false },
     });
     expect(query).toHaveBeenCalledOnce();
     const [sql, params] = query.mock.calls[0];
-    expect(sql).toContain(
-      'select "id", "slug", "title", "latitude", "longitude", "difficulty", "sport_types", "spot_types", "city" from "spots"',
-    );
+    expect(sql).toContain('"description"');
+    expect(sql).toContain('"address"');
     expect(sql).toContain(
       'where ("spots"."status" = $1 and "spots"."latitude" between $2 and $3 and "spots"."longitude" between $4 and $5)',
     );
@@ -130,7 +177,7 @@ describe("GET /api/spots", () => {
     "reports whether %i markers reach the cap",
     async (count) => {
       query.mockResolvedValueOnce({
-        rows: Array(count).fill(Object.values(marker)),
+        rows: Array(count).fill(publishedRow),
       });
 
       const response = await list(bbox);
@@ -157,16 +204,6 @@ describe("GET /api/spots", () => {
 });
 
 describe("GET /api/spots/[slug]", () => {
-  const spot = {
-    ...marker,
-    description: "Rail by the river",
-    address: null,
-    country: "Ukraine",
-    access: 5,
-    runup: 4,
-    landing: 2,
-  };
-
   function detail(slug: string) {
     return getBySlug(new Request(`http://localhost/api/spots/${slug}`), {
       params: Promise.resolve({ slug }),

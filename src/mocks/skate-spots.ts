@@ -20,30 +20,33 @@ function skateSpot(
     id: `sample-${slug}`,
     slug,
     title,
+    description: null,
+    address: null,
     city,
+    country: "Ukraine",
     latitude,
     longitude,
     sportTypes: ["skate"],
     spotTypes,
     difficulty,
+    access: 3,
+    runup: 3,
+    landing: 3,
     status,
     thumbnailUrl: null,
   };
 }
 
-const berestMarker = skateSpot(
-  "berest",
-  "Berest",
-  "Kyiv",
-  [50.45929372454699, 30.41858948569431],
-  2,
-  ["skatepark"],
-);
-
 export const berest = {
-  ...berestMarker,
+  ...skateSpot(
+    "berest",
+    "Berest",
+    "Kyiv",
+    [50.45929372454699, 30.41858948569431],
+    2,
+    ["skatepark"],
+  ),
   description: "Skatepark in Nyvky Park near Beresteiska metro station.",
-  country: "Ukraine",
   access: 5,
   runup: 5,
   landing: 5,
@@ -51,7 +54,7 @@ export const berest = {
 
 // Preview coordinates are approximate. Ratings and obstacles are sample data.
 const spots = [
-  berestMarker,
+  berest,
   skateSpot("maidan-steps", "Сходи на Майдані", "Kyiv", [50.4501, 30.5234], 4, [
     "gap",
     "rail",

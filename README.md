@@ -63,7 +63,9 @@ admin API below. The public API ignores `status`. The endpoint returns HTTP
 
 The response contains `{ data: markers, meta: { truncated } }`. At 500 markers,
 `truncated` is true. Zoom in to request a smaller area. Each marker includes
-its ID, slug, title, coordinates, difficulty, sports, spot types and city.
+the same public spot fields as the detail endpoint, including the description,
+address, country and all four ratings. Images are available through the detail
+endpoint. Creator IDs, publication status and timestamps stay private.
 `thumbnailUrl` is null until public image delivery is available.
 
 ### Public spot detail API
@@ -80,8 +82,14 @@ then creation time, with ID as the tiebreaker. Each image contains `id`, `alt`,
 
 ### Admin spot list API
 
-`GET /api/admin/spots` requires admin access and returns `{ data: spots }`.
-Filters are optional and combined with AND:
+`GET /api/admin/spots` requires admin access. Without `bbox`, it returns all
+matching records as `{ data: spots }`.
+
+With `bbox`, it returns up to 500 full spot records as
+`{ data: spots, meta: { truncated } }`. The database orders them by most recently
+updated, then by ID. At 500 spots, `truncated` is true. Zoom in to narrow the results.
+
+All filters are optional and combined with AND.
 
 ```text
 /api/admin/spots?bbox=51,50,31,30&sport=skate&type=ledge&difficulty=3&city=Kyiv&status=draft

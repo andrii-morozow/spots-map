@@ -1,6 +1,7 @@
 import { drizzle, type RemoteCallback } from "drizzle-orm/pg-proxy";
 import postgres from "postgres";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import * as samples from "@/mocks/skate-spots";
 import { GET, POST } from "./route";
 import { DELETE, GET as getById, PATCH } from "./[id]/route";
 
@@ -14,6 +15,28 @@ vi.mock("@clerk/nextjs/server", () => ({ auth: mocks.auth }));
 vi.mock("@/server/db", () => ({ getDb: () => drizzle(mocks.query) }));
 
 const listUrl = "http://localhost/api/admin/spots";
+const viewportUrl = `${listUrl}?bbox=51,50,31,30`;
+const spot = {
+  id: "62afdb30-96c8-4efb-8766-60ee0864f0ea",
+  title: "Kyiv rail",
+  slug: "kyiv-rail",
+  description: "Rail by the river",
+  latitude: 50.45,
+  longitude: 30.52,
+  address: "Riverside Park",
+  city: "Kyiv",
+  country: "Ukraine",
+  sportTypes: ["skate"],
+  spotTypes: ["rail"],
+  difficulty: null,
+  access: 4,
+  runup: 3,
+  landing: 2,
+  status: "draft",
+  createdBy: "user_admin",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-02T00:00:00.000Z",
+};
 
 describe("admin spot API", () => {
   beforeEach(() => {
@@ -23,15 +46,19 @@ describe("admin spot API", () => {
     mocks.query.mockResolvedValue({ rows: [] });
   });
 
-  afterEach(() => vi.unstubAllEnvs());
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
 
   it("includes draft and archived samples only after the admin check", async () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
-    const request = new Request(`${listUrl}?bbox=51,50,31,30`);
+    const request = new Request(viewportUrl);
     mocks.auth.mockResolvedValueOnce({ userId: "user_other" });
     expect((await GET(request)).status).toBe(403);
-    const { data } = await (await GET(request)).json();
+    const { data, meta } = await (await GET(request)).json();
+    expect(meta).toEqual({ truncated: false });
     expect(data).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ status: "draft" }),
@@ -39,6 +66,25 @@ describe("admin spot API", () => {
         expect.objectContaining({ status: "archived" }),
       ]),
     );
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  it("limits sample spots only when bounds are supplied", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
+    const [sample] = samples.listSampleSpots({});
+    const rows = Array.from({ length: 501 }, (_, i) => ({
+      ...sample,
+      id: String(i),
+    }));
+    vi.spyOn(samples, "listSampleSpots").mockReturnValue(rows);
+
+    const viewport = await (await GET(new Request(viewportUrl))).json();
+    expect(viewport.data).toEqual(rows.slice(0, 500));
+    expect(viewport.meta).toEqual({ truncated: true });
+    expect(await (await GET(new Request(listUrl))).json()).toEqual({
+      data: rows,
+    });
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
@@ -76,9 +122,27 @@ describe("admin spot API", () => {
     expect(await response.json()).toEqual({ data: [] });
     expect(mocks.query).toHaveBeenCalledOnce();
     const [query, parameters] = mocks.query.mock.calls[0];
+    expect(query).toContain('"description"');
+    expect(query).toContain('"created_by"');
+    expect(query).not.toContain(" limit ");
     expect(query).not.toContain(" where ");
     expect(query).toContain('order by "spots"."updated_at" desc');
     expect(parameters).toEqual([]);
+  });
+
+  it("keeps full records and applies filters without bounds", async () => {
+    const response = await GET(
+      new Request(`${listUrl}?city=Kyiv&status=draft`),
+    );
+
+    expect(await response.json()).toEqual({ data: [] });
+    const [query, parameters] = mocks.query.mock.calls[0];
+    expect(query).toContain('"description"');
+    expect(query).toContain(
+      'where ("spots"."city" = $1 and "spots"."status" = $2)',
+    );
+    expect(query).not.toContain(" limit ");
+    expect(parameters).toEqual(["Kyiv", "draft"]);
   });
 
   it.each(["POST", "PATCH"])(
@@ -118,16 +182,38 @@ describe("admin spot API", () => {
     },
   );
 
-  it("applies bounds without narrowing results by status", async () => {
-    const response = await GET(new Request(`${listUrl}?bbox=51,50,31,30`));
+  it("returns full spot records within bounds without narrowing results by status", async () => {
+    mocks.query.mockResolvedValueOnce({ rows: [Object.values(spot)] });
+    const response = await GET(new Request(viewportUrl));
 
     expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({
+      data: [spot],
+      meta: { truncated: false },
+    });
     const [query, parameters] = mocks.query.mock.calls[0];
+    expect(query).toContain('"description"');
+    expect(query).toContain('"created_by"');
     expect(query).toContain(
       'where ("spots"."latitude" between $1 and $2 and "spots"."longitude" between $3 and $4) order by',
     );
-    expect(parameters).toEqual([50, 51, 30, 31]);
+    expect(query).toContain(
+      'order by "spots"."updated_at" desc, "spots"."id" limit $5',
+    );
+    expect(parameters).toEqual([50, 51, 30, 31, 500]);
   });
+
+  it.each([499, 500])(
+    "reports whether %i admin spots reach the cap",
+    async (count) => {
+      mocks.query.mockResolvedValueOnce({
+        rows: Array(count).fill(Object.values(spot)),
+      });
+      const { data, meta } = await (await GET(new Request(viewportUrl))).json();
+      expect(data).toHaveLength(count);
+      expect(meta.truncated).toBe(count === 500);
+    },
+  );
 
   it("combines all filters and matches sports and types by array membership", async () => {
     const params = new URLSearchParams({
@@ -162,6 +248,7 @@ describe("admin spot API", () => {
       3,
       "Kyiv",
       "archived",
+      500,
     ]);
   });
 

@@ -1,4 +1,5 @@
 import { listPublicSpots } from "@/features/spots/public-spot.service";
+import { viewportResult } from "@/features/spots/server/spot-viewport";
 import { isSpotPreview } from "@/features/spots/spot-preview";
 import { listSampleSpots } from "@/mocks/skate-spots";
 import {
@@ -23,7 +24,7 @@ export async function GET(request: Request) {
       const data = listSampleSpots(result.data).flatMap(
         ({ status, ...spot }) => (status === "published" ? [spot] : []),
       );
-      return Response.json({ data, meta: { truncated: false } });
+      return Response.json(viewportResult(data));
     }
 
     return Response.json(await listPublicSpots(result.data));

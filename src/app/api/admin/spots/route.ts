@@ -3,6 +3,7 @@ import {
   createSpot,
   listAdminSpots,
 } from "@/features/spots/server/spot.service";
+import { viewportResult } from "@/features/spots/server/spot-viewport";
 import {
   invalidSpotFiltersResponse,
   spotErrorResponse,
@@ -34,7 +35,9 @@ export async function GET(request: Request) {
       ? listSampleSpots(result.data)
       : await listAdminSpots(result.data);
 
-    return Response.json({ data: spots });
+    return Response.json(
+      result.data.bbox ? viewportResult(spots) : { data: spots },
+    );
   } catch (error: unknown) {
     return spotErrorResponse(error);
   }

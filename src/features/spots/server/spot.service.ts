@@ -6,6 +6,7 @@ import { getDb } from "@/server/db";
 import { spots } from "@/server/db/schema";
 import type { AdminSpotListQuery } from "../spot-list.schemas";
 import type { SpotCreateInput, SpotUpdateInput } from "../spot.schemas";
+import { markerLimit } from "./spot-viewport";
 
 export async function listAdminSpots({
   bbox,
@@ -15,7 +16,7 @@ export async function listAdminSpots({
   city,
   status,
 }: AdminSpotListQuery = {}) {
-  return getDb()
+  const query = getDb()
     .select()
     .from(spots)
     .where(
@@ -28,8 +29,11 @@ export async function listAdminSpots({
         city ? eq(spots.city, city) : undefined,
         status ? eq(spots.status, status) : undefined,
       ),
-    )
-    .orderBy(desc(spots.updatedAt));
+    );
+
+  return bbox
+    ? query.orderBy(desc(spots.updatedAt), spots.id).limit(markerLimit)
+    : query.orderBy(desc(spots.updatedAt));
 }
 
 export async function getAdminSpotById(id: string) {
