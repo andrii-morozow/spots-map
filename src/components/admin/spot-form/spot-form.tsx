@@ -1,12 +1,10 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { use, useEffect, useRef, useState, useTransition } from "react";
-import { useFormik, type FormikHelpers } from "formik";
+import { useEffect, useRef, useState } from "react";
+import { useFormik } from "formik";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { AdminSpotsRefreshContext } from "@/contexts/admin-spots";
 import { normalizeSpotSlug } from "@/features/spots/spot.schemas";
 import { berest } from "@/mocks/skate-spots";
 import { DetailsStep } from "./details-step/details-step";
@@ -26,42 +24,17 @@ import {
   hasRequiredPhotos,
 } from "./spot-form.validation";
 import styles from "./spot-form.module.css";
-import { persistSpot, saveSpot } from "./spot-form.submit";
-import { toSpotFormValues, toSpotMetadata } from "./spot-form.utils";
+import { toSpotFormValues } from "./spot-form.utils";
+import { useSpotSubmission } from "./use-spot-submission";
 
 type Step = 1 | 2 | 3;
 const finalStep = 3;
-const emptyValues: SpotFormValues = {
-  title: "",
-  description: "",
-  photos: [],
-  latitude: "",
-  longitude: "",
-  address: "",
-  city: "",
-  country: "",
-  sportTypes: [],
-  spotTypes: [],
-  sportTypesText: "",
-  spotTypesText: "",
-  difficulty: null,
-  access: null,
-  runup: null,
-  landing: null,
-  status: "draft",
-  slug: "",
-};
-
+const emptyValues = toSpotFormValues();
 const demoValues = toSpotFormValues({ ...berest, status: "draft" });
 
 export function SpotForm(props: SpotFormProps) {
-  const router = useRouter();
-  const refreshSpots = use(AdminSpotsRefreshContext);
   const [step, setStep] = useState<Step>(1);
   const [showErrors, setShowErrors] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [saveError, setSaveError] = useState("");
-  const [navigating, startNavigation] = useTransition();
   const preview = props.mode === undefined || props.mode === "preview";
   const panelRef = useRef<HTMLElement>(null);
   const slugEdited = useRef(false);
@@ -78,46 +51,13 @@ export function SpotForm(props: SpotFormProps) {
     if (!preview) panelRef.current?.scrollIntoView({ block: "start" });
   }, [preview, step]);
 
-  const submitSpot = async (
-    values: SpotFormValues,
-    helpers: FormikHelpers<SpotFormValues>,
-  ) => {
-    if (step !== finalStep) return;
-
-    if (preview) {
-      saveSpot(values);
-      helpers.resetForm();
+  const { onSubmit, navigating, saved, saveError } = useSpotSubmission(
+    props,
+    () => {
       setShowErrors(false);
-      setStep(1);
-      return;
-    }
-
-    setSaved(false);
-    setSaveError("");
-    try {
-      const input = toSpotMetadata(values);
-      const spot = await persistSpot(
-        input,
-        props.mode === "edit" ? props.spotId : undefined,
-      );
-      refreshSpots?.();
-
-      if (props.mode === "create") {
-        startNavigation(() => router.replace(`/admin/spots/${spot.id}/edit`));
-      } else {
-        helpers.resetForm({
-          values: { ...toSpotFormValues(input), photos: values.photos },
-        });
-        setShowErrors(false);
-        setSaved(true);
-        router.refresh();
-      }
-    } catch (error) {
-      setSaveError(
-        error instanceof Error ? error.message : "The spot could not be saved.",
-      );
-    }
-  };
+      if (preview) setStep(1);
+    },
+  );
 
   const formik = useFormik<SpotFormValues>({
     initialValues,
@@ -125,9 +65,10 @@ export function SpotForm(props: SpotFormProps) {
     validationSchema,
     validateOnChange: true,
     validateOnBlur: true,
-    onSubmit: submitSpot,
+    onSubmit,
   });
   const formData = formik.values;
+  const busy = formik.isSubmitting || navigating;
 
   const photosValid = !preview || hasRequiredPhotos(formData);
   const errors =
@@ -185,7 +126,7 @@ export function SpotForm(props: SpotFormProps) {
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (formik.isSubmitting || navigating) return;
+    if (busy) return;
     setShowErrors(true);
     if (!detailsValid) {
       setStep(1);
@@ -200,7 +141,6 @@ export function SpotForm(props: SpotFormProps) {
     formik.handleSubmit(event);
   };
 
-  const busy = formik.isSubmitting || navigating;
   const submitLabel =
     props.mode === "edit"
       ? "Save changes"

@@ -18,6 +18,7 @@ import {
 import { ratings, type Rating } from "@/constants/spot-ratings";
 import { normalizeSpotSlug } from "@/features/spots/spot.schemas";
 import type { SpotFormValues } from "./spot-form.types";
+import { parseTypeList } from "./spot-form.utils";
 
 type SpotValidationSchema = Pick<
   AnyObjectSchema,
@@ -53,17 +54,6 @@ const commonDetailsSchema = object({
   latitude: coordinateSchema("latitude", -90, 90),
   longitude: coordinateSchema("longitude", -180, 180),
 });
-
-export function parseTypeList(value: string) {
-  return [
-    ...new Set(
-      value
-        .split(",")
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  ];
-}
 
 function typeListSchema(options: readonly string[], label: string) {
   return string().test(

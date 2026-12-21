@@ -3,31 +3,33 @@ import {
   spotCreateSchema,
   type SpotCreateInput,
 } from "@/features/spots/spot.schemas";
-import { parseTypeList, spotFormSchema } from "./spot-form.validation";
-import type { SpotFormValues } from "./spot-form.types";
+import type { SpotFormProps, SpotFormValues } from "./spot-form.types";
 
-export function toSpotInput(values: SpotFormValues): SpotCreateInput {
-  spotFormSchema.validateSync(values, { abortEarly: false });
-  return toSpotMetadata({
-    ...values,
-    slug: values.slug.trim() || normalizeSpotSlug(values.title) || "spot",
-    sportTypesText: values.sportTypes.join(", "),
-    spotTypesText: values.spotTypes.join(", "),
-  });
+export function parseTypeList(value: string | string[]) {
+  const items = typeof value === "string" ? value.split(",") : value;
+  return [...new Set(items.map((item) => item.trim()).filter(Boolean))];
 }
 
-export function toSpotMetadata(values: SpotFormValues): SpotCreateInput {
+export function toSpotInput(
+  values: SpotFormValues,
+  mode: SpotFormProps["mode"] = "preview",
+): SpotCreateInput {
+  const preview = mode === "preview";
   return spotCreateSchema.parse({
-    title: values.title.trim(),
-    slug: values.slug,
+    title: values.title,
+    slug: preview
+      ? values.slug.trim() || normalizeSpotSlug(values.title) || "spot"
+      : values.slug,
     description: values.description.trim() || null,
-    latitude: Number(values.latitude),
-    longitude: Number(values.longitude),
+    latitude: values.latitude.trim() ? Number(values.latitude) : undefined,
+    longitude: values.longitude.trim() ? Number(values.longitude) : undefined,
     address: values.address.trim() || null,
     city: values.city.trim() || null,
     country: values.country.trim() || null,
-    sportTypes: parseTypeList(values.sportTypesText),
-    spotTypes: parseTypeList(values.spotTypesText),
+    sportTypes: parseTypeList(
+      preview ? values.sportTypes : values.sportTypesText,
+    ),
+    spotTypes: parseTypeList(preview ? values.spotTypes : values.spotTypesText),
     difficulty: values.difficulty,
     access: values.access,
     runup: values.runup,
@@ -36,25 +38,25 @@ export function toSpotMetadata(values: SpotFormValues): SpotCreateInput {
   });
 }
 
-export function toSpotFormValues(spot: SpotCreateInput): SpotFormValues {
+export function toSpotFormValues(spot?: SpotCreateInput): SpotFormValues {
   return {
-    title: spot.title,
-    slug: spot.slug,
-    description: spot.description ?? "",
-    latitude: String(spot.latitude),
-    longitude: String(spot.longitude),
-    address: spot.address ?? "",
-    city: spot.city ?? "",
-    country: spot.country ?? "",
-    sportTypes: spot.sportTypes,
-    spotTypes: spot.spotTypes,
-    sportTypesText: spot.sportTypes.join(", "),
-    spotTypesText: spot.spotTypes.join(", "),
-    difficulty: spot.difficulty,
-    access: spot.access,
-    runup: spot.runup,
-    landing: spot.landing,
-    status: spot.status,
+    title: spot?.title ?? "",
+    slug: spot?.slug ?? "",
+    description: spot?.description ?? "",
+    latitude: spot?.latitude.toString() ?? "",
+    longitude: spot?.longitude.toString() ?? "",
+    address: spot?.address ?? "",
+    city: spot?.city ?? "",
+    country: spot?.country ?? "",
+    sportTypes: spot?.sportTypes ?? [],
+    spotTypes: spot?.spotTypes ?? [],
+    sportTypesText: spot?.sportTypes.join(", ") ?? "",
+    spotTypesText: spot?.spotTypes.join(", ") ?? "",
+    difficulty: spot?.difficulty ?? null,
+    access: spot?.access ?? null,
+    runup: spot?.runup ?? null,
+    landing: spot?.landing ?? null,
+    status: spot?.status ?? "draft",
     photos: [],
   };
 }

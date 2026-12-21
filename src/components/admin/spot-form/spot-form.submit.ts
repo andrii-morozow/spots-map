@@ -3,15 +3,6 @@ import {
   spotIdSchema,
   type SpotCreateInput,
 } from "@/features/spots/spot.schemas";
-import type { SpotFormValues } from "./spot-form.types";
-import { toSpotInput } from "./spot-form.utils";
-
-export function saveSpot(values: SpotFormValues) {
-  const payload = toSpotInput(values);
-  // The standalone prototype previews its payload locally.
-  console.log("spot payload", payload);
-  return payload;
-}
 
 const savedSpotSchema = z.object({ data: z.object({ id: spotIdSchema }) });
 const saveErrorSchema = z.object({ error: z.object({ message: z.string() }) });

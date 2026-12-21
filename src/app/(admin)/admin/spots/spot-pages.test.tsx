@@ -1,6 +1,13 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AdminSpotsRefreshContext } from "@/contexts/admin-spots";
 import { spotCreateSchema } from "@/features/spots/spot.schemas";
 import AdminExplorerLayout from "../layout";
 import AdminPage from "../page";
@@ -198,8 +205,13 @@ describe("admin spot form pages", () => {
   it("creates a blank draft through the wizard and opens its edit page", async () => {
     const user = userEvent.setup();
     const save = Promise.withResolvers<Response>();
+    const refreshSpots = vi.fn();
     mocks.fetch.mockReturnValueOnce(save.promise);
-    render(await NewSpotPage());
+    render(
+      <AdminSpotsRefreshContext value={refreshSpots}>
+        {await NewSpotPage()}
+      </AdminSpotsRefreshContext>,
+    );
 
     const title = screen.getByRole("textbox", { name: "Name" });
     expect(title).toHaveValue("");
@@ -234,9 +246,12 @@ describe("admin spot form pages", () => {
     expect(screen.getByText("Step 3/3")).toBeVisible();
     expect(screen.getByLabelText("Choose photos")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Create spot" }));
-    expect(
-      await screen.findByRole("button", { name: "Saving…" }),
-    ).toBeDisabled();
+    const saving = await screen.findByRole("button", { name: "Saving…" });
+    expect(saving).toBeDisabled();
+    fireEvent.submit(saving.closest("form")!);
+    expect(mocks.fetch).toHaveBeenCalledOnce();
+    expect(refreshSpots).not.toHaveBeenCalled();
+    expect(mocks.replace).not.toHaveBeenCalled();
 
     const [url, options] = mocks.fetch.mock.calls[0];
     expect(url).toBe("/api/admin/spots/");
@@ -260,6 +275,9 @@ describe("admin spot form pages", () => {
     await waitFor(() => {
       expect(mocks.replace).toHaveBeenCalledWith(`/admin/spots/${id}/edit`);
     });
+    expect(refreshSpots).toHaveBeenCalledOnce();
+    expect(mocks.fetch).toHaveBeenCalledOnce();
+    expect(mocks.refresh).not.toHaveBeenCalled();
   });
 
   it("blocks unsupported types and requires the four ratings when publishing", async () => {
@@ -323,7 +341,12 @@ describe("admin spot form pages", () => {
       return Response.json({ data: saved });
     });
 
-    const page = render(await editPage());
+    const refreshSpots = vi.fn();
+    const page = render(
+      <AdminSpotsRefreshContext value={refreshSpots}>
+        {await editPage()}
+      </AdminSpotsRefreshContext>,
+    );
     const title = screen.getByRole("textbox", { name: "Name" });
     expect(title).toHaveValue("Original plaza");
     expect(screen.getByRole("textbox", { name: /^Sport types/ })).toHaveValue(
@@ -355,9 +378,14 @@ describe("admin spot form pages", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Temporary database error",
     );
+    expect(refreshSpots).not.toHaveBeenCalled();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    expect(screen.getByAltText("Spot photo 1")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByRole("status")).toHaveTextContent("Saved");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(refreshSpots).toHaveBeenCalledOnce();
     expect(screen.getByAltText("Spot photo 1")).toBeVisible();
     const [url, options] = mocks.fetch.mock.calls[1];
     expect(url).toBe(`/api/admin/spots/${id}/`);
