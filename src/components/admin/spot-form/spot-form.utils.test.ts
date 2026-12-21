@@ -15,7 +15,11 @@ const spot = spotCreateSchema.parse({
 
 describe("spot form values", () => {
   it("round-trips saved metadata without including local photos or text fields", () => {
-    const values = toSpotFormValues(spot);
+    const savedSpot = {
+      ...spot,
+      images: [{ id: "image-1", alt: null, width: 900, height: 600 }],
+    };
+    const values = toSpotFormValues(savedSpot);
     expect(values).toMatchObject({
       latitude: "0",
       longitude: "30.52123456",

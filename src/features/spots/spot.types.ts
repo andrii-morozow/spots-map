@@ -11,7 +11,8 @@ export type PublicSpotSummary = SpotSummary & { difficulty: Rating };
 export type AdminSpotSummary = SpotSummary &
   Pick<Spot, "difficulty" | "status">;
 
-export type SpotPoint = Pick<Spot, "id" | "latitude" | "longitude">;
+export type SpotCoordinates = Pick<Spot, "latitude" | "longitude">;
+export type SpotPoint = SpotCoordinates & Pick<Spot, "id">;
 export type PopupSpot = SpotPoint &
   Pick<Spot, "title" | "slug" | "city" | "difficulty">;
 

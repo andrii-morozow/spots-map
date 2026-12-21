@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -7,6 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SpotsMap } from "@/components/map/SpotsMap";
 import { AdminSpotsRefreshContext } from "@/contexts/admin-spots";
 import { spotCreateSchema } from "@/features/spots/spot.schemas";
 import AdminExplorerLayout from "../layout";
@@ -31,7 +33,10 @@ vi.mock("next/navigation", () => ({
   },
 }));
 vi.mock("server-only", () => ({}));
-vi.mock("@/components/map/SpotsMap", () => import("@/mocks/spots-map"));
+vi.mock("@/components/map/SpotsMap", async () => {
+  const { SpotsMap } = await import("@/mocks/spots-map");
+  return { SpotsMap: vi.fn(SpotsMap) };
+});
 vi.mock("@clerk/nextjs/server", () => ({ auth: mocks.auth }));
 vi.mock("@/features/spots/server/spot.service", () => ({
   getAdminSpotById: mocks.getSpot,
@@ -45,6 +50,7 @@ vi.mock("@/components/auth/account-button", () => ({
 
 const id = "62afdb30-96c8-4efb-8766-60ee0864f0ea";
 const editPage = () => EditSpotPage({ params: Promise.resolve({ id }) });
+const picker = () => vi.mocked(SpotsMap).mock.lastCall?.[0].locationPicker;
 
 describe("admin spot form pages", () => {
   beforeEach(() => {
@@ -80,9 +86,11 @@ describe("admin spot form pages", () => {
     const map = screen.getByRole("region", { name: "Map" });
     const account = screen.getByRole("button", { name: "Account" });
     expect(await within(sidebar).findByText("Original plaza")).toBeVisible();
+    expect(picker()).toBeNull();
 
     mocks.pathname.mockReturnValue("/admin/spots/new/");
     rerender(await AdminExplorerLayout({ children: await NewSpotPage() }));
+    expect(picker()?.value).toEqual({ latitude: null, longitude: null });
     expect(
       screen.getByRole("button", { name: "Form", pressed: true }),
     ).toBeVisible();
@@ -96,6 +104,7 @@ describe("admin spot form pages", () => {
     await userEvent.click(screen.getByRole("button", { name: "Map" }));
     mocks.pathname.mockReturnValue(`/admin/spots/${id}/edit/`);
     rerender(await AdminExplorerLayout({ children: await editPage() }));
+    expect(picker()?.value).toEqual({ latitude: 50.45, longitude: 30.52 });
     expect(
       screen.getByRole("button", { name: "Form", pressed: true }),
     ).toBeVisible();
@@ -114,9 +123,67 @@ describe("admin spot form pages", () => {
 
     mocks.pathname.mockReturnValue("/admin/");
     rerender(await AdminExplorerLayout({ children: await AdminPage() }));
+    expect(picker()).toBeNull();
     expect(
       screen.getByRole("button", { name: "List", pressed: true }),
     ).toBeVisible();
+  });
+
+  it("shares coordinates only on the details step without reloading the map", async () => {
+    const user = userEvent.setup();
+    mocks.pathname.mockReturnValue("/admin/spots/new/");
+    mocks.fetch.mockResolvedValueOnce(Response.json({ data: [] }));
+    render(await AdminExplorerLayout({ children: await NewSpotPage() }));
+    const map = screen.getByRole("region", { name: "Map" });
+    const latitude = screen.getByRole("textbox", { name: "Latitude" });
+    const longitude = screen.getByRole("textbox", { name: "Longitude" });
+    await user.type(
+      screen.getByRole("textbox", { name: "Name" }),
+      "River plaza",
+    );
+    await user.type(latitude, "0");
+    await user.type(longitude, "181");
+    expect(picker()?.value).toEqual({ latitude: 0, longitude: null });
+    expect(longitude).toHaveValue("181");
+    await user.clear(longitude);
+    await user.paste("30.52123456");
+    expect(picker()?.value).toEqual({ latitude: 0, longitude: 30.52123456 });
+
+    await user.click(screen.getByRole("button", { name: "Map" }));
+    await act(async () => picker()!.onChange({ latitude: 91, longitude: 0 }));
+    expect(picker()?.value).toEqual({ latitude: 0, longitude: 30.52123456 });
+    await act(async () =>
+      picker()!.onChange({ latitude: -50.4567894, longitude: 0 }),
+    );
+    await user.click(screen.getByRole("button", { name: "Form" }));
+    expect(latitude).toHaveValue("-50.456789");
+    expect(longitude).toHaveValue("0.000000");
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue(
+      "River plaza",
+    );
+
+    const previous = picker()!;
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    expect(picker()).toBeNull();
+    await act(async () => previous.onChange({ latitude: 10, longitude: 20 }));
+    await user.click(screen.getByRole("button", { name: "Back" }));
+    expect(picker()?.value).toEqual({ latitude: -50.456789, longitude: 0 });
+    expect(screen.getByRole("region", { name: "Map" })).toBe(map);
+    expect(mocks.fetch).toHaveBeenCalledOnce();
+
+    mocks.fetch
+      .mockResolvedValueOnce(Response.json({ data: { id } }, { status: 201 }))
+      .mockResolvedValueOnce(Response.json({ data: [] }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Create spot" }));
+    await waitFor(() => expect(mocks.replace).toHaveBeenCalledOnce());
+    const [, request] = mocks.fetch.mock.calls[1];
+    expect(request?.method).toBe("POST");
+    expect(JSON.parse(String(request?.body))).toMatchObject({
+      latitude: -50.456789,
+      longitude: 0,
+    });
   });
 
   it("opens a new spot on the form and keeps unsaved input across map switches", async () => {

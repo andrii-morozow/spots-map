@@ -25,6 +25,7 @@ import {
 } from "./spot-form.validation";
 import styles from "./spot-form.module.css";
 import { toSpotFormValues } from "./spot-form.utils";
+import { useSpotFormLocation } from "./use-spot-form-location";
 import { useSpotSubmission } from "./use-spot-submission";
 
 type Step = 1 | 2 | 3;
@@ -69,6 +70,7 @@ export function SpotForm(props: SpotFormProps) {
   });
   const formData = formik.values;
   const busy = formik.isSubmitting || navigating;
+  useSpotFormLocation(formik, !preview && step === 1 && !busy);
 
   const photosValid = !preview || hasRequiredPhotos(formData);
   const errors =

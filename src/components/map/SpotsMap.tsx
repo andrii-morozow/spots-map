@@ -2,6 +2,7 @@
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Card, CardContent } from "@/components/ui/card";
+import type { AdminLocationPickerProps } from "@/features/explorer/admin-location";
 import type { ViewportListener } from "@/features/explorer/viewport.types";
 import type { PopupSpot } from "@/features/spots/spot.types";
 import { SpotPopup } from "./SpotPopup";
@@ -14,6 +15,7 @@ import { useSpotPopup } from "./use-spot-popup";
 type SpotsMapProps = {
   mode?: "public" | "admin";
   spots?: readonly PopupSpot[];
+  locationPicker?: AdminLocationPickerProps | null;
   onViewportChange?: ViewportListener;
 };
 

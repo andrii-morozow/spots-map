@@ -12,6 +12,7 @@ export type SpotFormValues = Omit<
   country: string;
   sportTypesText: string;
   spotTypesText: string;
+  // Local data URLs only. Saved image records stay outside the metadata form.
   photos: string[];
 };
 

@@ -47,6 +47,17 @@ edit wizards render in its sidebar alongside an interactive MapLibre GL map.
 The map opens over Kyiv at zoom 11 using the [OpenFreeMap](https://openfreemap.org/)
 Dark style. No map API key is required.
 
+### Admin form coordinates
+
+Formik owns the coordinate text. During the details step, the create and edit
+forms supply the existing map with a `locationPicker` value and an `onChange`
+callback. Each blank or invalid coordinate becomes `null` on the map. Manually
+entered coordinates retain their precision. The callback accepts a valid pair
+and updates both fields together to six decimal places.
+
+The map currently supports browsing only. Enter coordinates in the form until
+map picking is available. Local photo previews stay out of saved spot metadata.
+
 ### Public spot list API
 
 `GET /api/spots` returns published spots without requiring sign-in.
