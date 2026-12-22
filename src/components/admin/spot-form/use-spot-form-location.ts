@@ -1,7 +1,7 @@
 import { use, useEffect } from "react";
 import type { FormikProps } from "formik";
 import type { ZodNumber } from "zod";
-import { SetAdminLocationPickerContext } from "@/features/explorer/admin-location";
+import { SetSpotLocationPickerContext } from "@/features/explorer/spot-location-picker";
 import { latitudeSchema, longitudeSchema } from "@/features/spots/spot.schemas";
 import type { SpotFormValues } from "./spot-form.types";
 
@@ -14,7 +14,7 @@ export function useSpotFormLocation(
   { values: { latitude, longitude }, setValues }: FormikProps<SpotFormValues>,
   enabled: boolean,
 ) {
-  const setPicker = use(SetAdminLocationPickerContext);
+  const setPicker = use(SetSpotLocationPickerContext);
 
   useEffect(() => {
     if (!enabled || !setPicker) return;

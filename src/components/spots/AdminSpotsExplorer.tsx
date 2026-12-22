@@ -7,9 +7,9 @@ import {
   AdminSpotsResultsContext,
 } from "@/contexts/admin-spots";
 import {
-  SetAdminLocationPickerContext,
-  type AdminLocationPickerProps,
-} from "@/features/explorer/admin-location";
+  SetSpotLocationPickerContext,
+  type SpotLocationPicker,
+} from "@/features/explorer/spot-location-picker";
 import { useViewportSpots } from "@/features/explorer/use-viewport-spots";
 import { AdminSpotsSidebar } from "./AdminSpotsSidebar";
 import { SpotsExplorer } from "./SpotsExplorer";
@@ -18,7 +18,7 @@ export function AdminSpotsExplorer({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const { results, onViewportChange, refresh } = useViewportSpots("admin");
   const [locationPicker, setLocationPicker] =
-    useState<AdminLocationPickerProps | null>(null);
+    useState<SpotLocationPicker | null>(null);
   return (
     <SpotsExplorer
       mode="admin"
@@ -27,9 +27,9 @@ export function AdminSpotsExplorer({ children }: { children: ReactNode }) {
         <AdminSpotsSidebar>
           <AdminSpotsRefreshContext value={refresh}>
             <AdminSpotsResultsContext value={results}>
-              <SetAdminLocationPickerContext value={setLocationPicker}>
+              <SetSpotLocationPickerContext value={setLocationPicker}>
                 {children}
-              </SetAdminLocationPickerContext>
+              </SetSpotLocationPickerContext>
             </AdminSpotsResultsContext>
           </AdminSpotsRefreshContext>
         </AdminSpotsSidebar>

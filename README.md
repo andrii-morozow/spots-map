@@ -53,7 +53,14 @@ Click the rest of an admin card to select its marker.
 The map opens over Kyiv at zoom 11 using the [OpenFreeMap](https://openfreemap.org/)
 Dark style. No map API key is required.
 
-### Admin form coordinates
+### Spot location picking
+
+Both public and admin maps accept an optional `locationPicker` with a coordinate
+pair and an `onChange` callback. The public explorer defaults to browsing.
+Pass a picker to `PublicSpotsExplorer` to enable picking and update its
+`value` from `onChange`. Remove the picker to resume browsing.
+
+#### Admin form coordinates
 
 Formik owns the coordinate text. During the details step, the create and edit
 forms supply the existing map with a `locationPicker` value and an `onChange`
@@ -61,8 +68,14 @@ callback. Each blank or invalid coordinate becomes `null` on the map. Manually
 entered coordinates retain their precision. The callback accepts a valid pair
 and updates both fields together to six decimal places.
 
-The map currently supports browsing only. Enter coordinates in the form until
-map picking is available. Local photo previews stay out of saved spot metadata.
+Click or tap the map to place a pin, then drag it to refine the location.
+The fields update when you release the pin. An empty form starts over Kyiv.
+Opening a saved spot centers the map on its pin. On mobile, switch between
+**Map** and **Form** to pick and review the coordinates. Ordinary spot markers
+and popups return when you leave Details. If the map fails to load, both text
+fields still work. City and address remain manual.
+
+Local photo previews stay out of saved spot metadata.
 
 ### Public spot list API
 

@@ -19,7 +19,7 @@ export function useSpotPopup(
   const spot = interactions
     ? interactions.selectedSpot
     : open && spots?.find((item) => item.id === open.id);
-  if (open && open.id !== spot?.id) setOpen(null);
+  if (open && (!map || open.id !== spot?.id)) setOpen(null);
 
   useEffect(() => {
     if (!map || !spots?.length) return;

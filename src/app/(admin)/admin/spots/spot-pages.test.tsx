@@ -133,7 +133,9 @@ describe("admin spot form pages", () => {
     const user = userEvent.setup();
     mocks.pathname.mockReturnValue("/admin/spots/new/");
     mocks.fetch.mockResolvedValueOnce(Response.json({ data: [] }));
-    render(await AdminExplorerLayout({ children: await NewSpotPage() }));
+    const { rerender } = render(
+      await AdminExplorerLayout({ children: await NewSpotPage() }),
+    );
     const map = screen.getByRole("region", { name: "Map" });
     const latitude = screen.getByRole("textbox", { name: "Latitude" });
     const longitude = screen.getByRole("textbox", { name: "Longitude" });
@@ -180,10 +182,23 @@ describe("admin spot form pages", () => {
     await waitFor(() => expect(mocks.replace).toHaveBeenCalledOnce());
     const [, request] = mocks.fetch.mock.calls[1];
     expect(request?.method).toBe("POST");
-    expect(JSON.parse(String(request?.body))).toMatchObject({
+    const saved = spotCreateSchema.parse(JSON.parse(String(request?.body)));
+    expect(saved).toMatchObject({
       latitude: -50.456789,
       longitude: 0,
     });
+
+    mocks.getSpot.mockResolvedValue({ ...saved, id });
+    mocks.pathname.mockReturnValue(`/admin/spots/${id}/edit/`);
+    rerender(await AdminExplorerLayout({ children: await editPage() }));
+    expect(picker()?.value).toEqual({ latitude: -50.456789, longitude: 0 });
+    expect(screen.getByRole("textbox", { name: "Latitude" })).toHaveValue(
+      "-50.456789",
+    );
+    expect(screen.getByRole("textbox", { name: "Longitude" })).toHaveValue(
+      "0.000000",
+    );
+    expect(screen.getByRole("region", { name: "Map" })).toBe(map);
   });
 
   it("opens a new spot on the form and keeps unsaved input across map switches", async () => {

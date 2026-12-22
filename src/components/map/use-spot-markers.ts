@@ -108,6 +108,6 @@ export function useSpotMarkers(
     };
   }, [map, hasSpots, onHover]);
 
-  useMarkerState(map, highlightedId, "hover");
-  useMarkerState(map, selection?.id, "selected");
+  useMarkerState(hasSpots ? map : undefined, highlightedId, "hover");
+  useMarkerState(hasSpots ? map : undefined, selection?.id, "selected");
 }

@@ -7,6 +7,7 @@ import {
   AccountButtonSkeleton,
 } from "@/components/auth/account-button";
 import { Button } from "@/components/ui/button";
+import type { SpotLocationPicker } from "@/features/explorer/spot-location-picker";
 import { useViewportSpots } from "@/features/explorer/use-viewport-spots";
 import { PublicSpotsSidebar } from "./PublicSpotsSidebar";
 import { SpotsExplorer } from "./SpotsExplorer";
@@ -33,11 +34,16 @@ function AccountActions() {
   );
 }
 
-export function PublicSpotsExplorer() {
+export function PublicSpotsExplorer({
+  locationPicker,
+}: {
+  locationPicker?: SpotLocationPicker | null;
+}) {
   const { results, onViewportChange } = useViewportSpots("public");
   return (
     <SpotsExplorer
       mode="public"
+      locationPicker={locationPicker}
       sidebar={
         <PublicSpotsSidebar {...results} headerAction={<AccountActions />} />
       }

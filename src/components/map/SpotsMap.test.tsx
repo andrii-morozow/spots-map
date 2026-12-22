@@ -15,6 +15,7 @@ import { SpotsMap } from "./SpotsMap";
 
 const map = vi.hoisted(() => ({
   addControl: vi.fn(),
+  setCenter: vi.fn(),
   addSource: vi.fn(),
   addLayer: vi.fn(),
   getSource: vi.fn(),
@@ -23,6 +24,13 @@ const map = vi.hoisted(() => ({
   on: vi.fn().mockReturnValue({ unsubscribe: vi.fn() }),
   once: vi.fn(),
   off: vi.fn(),
+  remove: vi.fn(),
+}));
+
+const pin = vi.hoisted(() => ({
+  on: vi.fn().mockReturnValue({ unsubscribe: vi.fn() }),
+  setLngLat: vi.fn(),
+  addTo: vi.fn(),
   remove: vi.fn(),
 }));
 
@@ -39,6 +47,11 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("maplibre-gl", () => ({
+  Marker: class {
+    constructor() {
+      return pin;
+    }
+  },
   Popup: class {
     constructor() {
       return popup;
@@ -63,6 +76,59 @@ describe("SpotsMap", () => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   });
+
+  it.each(["public", "admin"] as const)(
+    "switches from a %s popup to a saved pin and restores marker clicks on the same map",
+    async (mode) => {
+      const spot = {
+        id: "123",
+        slug: "rail",
+        title: "Rail",
+        city: "Kyiv",
+        latitude: 50.45,
+        longitude: 30.52,
+        difficulty: 3,
+      } satisfies PopupSpot;
+      const spots = [spot];
+      const props = { mode, spots };
+      const picker = { value: spot, onChange: vi.fn() };
+      const { rerender } = render(<SpotsMap {...props} />);
+      await waitFor(() => expect(map.once).toHaveBeenCalledOnce());
+      act(() => map.once.mock.calls[0][1]());
+      const select = async () => {
+        const click = map.on.mock.calls.findLast(
+          ([event]) => event === "click",
+        )!;
+        expect(click[1]).toBe("spot-markers");
+        await act(async () =>
+          click[2]({ features: [{ properties: { id: spot.id } }] }),
+        );
+      };
+      await select();
+      expect(popup.addTo).toHaveBeenCalledOnce();
+
+      const stopPicking = vi.fn();
+      map.on.mockReturnValueOnce({ unsubscribe: stopPicking });
+      rerender(<SpotsMap {...props} locationPicker={picker} />);
+      await waitFor(() => expect(pin.addTo).toHaveBeenCalledWith(map));
+      expect(map.setCenter).toHaveBeenCalledWith([30.52, 50.45]);
+      expect(popup.remove).toHaveBeenCalledOnce();
+      const [event, click] = map.on.mock.lastCall!;
+      expect(event).toBe("click");
+      click({ lngLat: { wrap: () => ({ lat: 51, lng: 32 }) } });
+      expect(picker.onChange).toHaveBeenCalledWith({
+        latitude: 51,
+        longitude: 32,
+      });
+
+      rerender(<SpotsMap {...props} />);
+      expect(stopPicking).toHaveBeenCalledOnce();
+      expect(pin.remove).toHaveBeenCalledOnce();
+      await select();
+      expect(popup.addTo).toHaveBeenCalledTimes(2);
+      expect(Map).toHaveBeenCalledOnce();
+    },
+  );
 
   it.each(["public", "admin"] as const)(
     "selects and reveals a %s row on each marker click and keeps selection across refreshes",

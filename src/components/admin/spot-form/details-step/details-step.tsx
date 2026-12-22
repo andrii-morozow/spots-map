@@ -187,6 +187,12 @@ export function DetailsStep({
         </Field>
       </div>
       <div className="grid grid-cols-2 gap-6">
+        {!preview && (
+          <p className="col-span-2 text-sm text-muted-foreground">
+            Enter coordinates or tap the map to place a pin. Drag the pin to
+            adjust the location.
+          </p>
+        )}
         <Field required label="Latitude" htmlFor="latitude">
           <Input
             id="latitude"
