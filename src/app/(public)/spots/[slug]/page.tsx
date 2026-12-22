@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { SpotDetails } from "./spot-details";
 import { getPublicSpotBySlug } from "@/features/spots/public-spot.service";
-import { normalizeSpotSlug } from "@/features/spots/spot.schemas";
+import { spotSlugSchema } from "@/features/spots/spot.schemas";
 
 export const dynamic = "force-dynamic";
 export const metadata = {
@@ -15,7 +15,7 @@ export default async function SpotPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  if (!slug || normalizeSpotSlug(slug) !== slug) notFound();
+  if (!spotSlugSchema.safeParse(slug).success) notFound();
 
   const spot = await getPublicSpotBySlug(slug);
   if (!spot) notFound();

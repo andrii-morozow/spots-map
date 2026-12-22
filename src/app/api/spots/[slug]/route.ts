@@ -1,7 +1,9 @@
 import { getPublicSpotBySlug } from "@/features/spots/public-spot.service";
+import { spotSlugSchema } from "@/features/spots/spot.schemas";
 import {
   spotErrorResponse,
   spotNotFoundResponse,
+  validationErrorResponse,
 } from "@/features/spots/server/spot-error-response";
 
 type RouteContext = {
@@ -11,8 +13,17 @@ type RouteContext = {
 export async function GET(_request: Request, { params }: RouteContext) {
   try {
     const { slug } = await params;
-    const spot = await getPublicSpotBySlug(slug);
+    if (!spotSlugSchema.safeParse(slug).success) {
+      return validationErrorResponse("Invalid spot slug", [
+        {
+          field: "slug",
+          message:
+            "Use lowercase letters, digits and single hyphens between words.",
+        },
+      ]);
+    }
 
+    const spot = await getPublicSpotBySlug(slug);
     if (!spot) return spotNotFoundResponse();
 
     return Response.json({ data: spot });

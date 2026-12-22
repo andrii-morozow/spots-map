@@ -210,6 +210,28 @@ describe("GET /api/spots/[slug]", () => {
     });
   }
 
+  it.each([
+    "",
+    "Kyiv-Rail",
+    "kyiv--rail",
+    "kyiv/rail",
+    " rail ",
+    "-rail",
+    "rail-",
+  ])("rejects malformed slug %j before querying", async (slug) => {
+    const response = await detail(slug);
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Invalid spot slug",
+        details: [{ field: "slug" }],
+      },
+    });
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it("looks up the exact published slug and returns 404 if there is no match", async () => {
     const response = await detail("demo-kyiv-training-spot");
 

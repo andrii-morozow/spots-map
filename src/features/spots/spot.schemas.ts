@@ -17,15 +17,20 @@ export function normalizeSpotSlug(value: string) {
     .replace(/^-+|-+$/g, "");
 }
 
-const spotSlugSchema = z
+export const spotSlugSchema = z
+  .string()
+  .min(1, "Enter a slug using letters a–z or numbers")
+  .refine((slug) => normalizeSpotSlug(slug) === slug);
+
+const spotSlugInputSchema = z
   .string()
   .transform(normalizeSpotSlug)
-  .pipe(z.string().min(1, "Enter a slug using letters a–z or numbers"));
+  .pipe(spotSlugSchema);
 
 export const spotCreateSchema = z
   .strictObject({
     title: z.string().trim().min(1),
-    slug: spotSlugSchema,
+    slug: spotSlugInputSchema,
     description: z.string().trim().nullable().optional(),
     latitude: latitudeSchema,
     longitude: longitudeSchema,
@@ -56,7 +61,7 @@ export const spotCreateSchema = z
 export const spotUpdateSchema = z
   .strictObject({
     title: z.string().trim().min(1),
-    slug: spotSlugSchema,
+    slug: spotSlugInputSchema,
     description: z.string().trim().nullable(),
     latitude: latitudeSchema,
     longitude: longitudeSchema,

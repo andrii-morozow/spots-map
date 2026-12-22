@@ -20,6 +20,11 @@ describe("spot API input", () => {
       landing: null,
     });
   });
+  it("normalizes slugs on create and update", () => {
+    const slug = " Kyiv Rail ";
+    expect(spotCreateSchema.parse({ ...input, slug }).slug).toBe("kyiv-rail");
+    expect(spotUpdateSchema.parse({ slug }).slug).toBe("kyiv-rail");
+  });
   it("rejects a slug that becomes empty after normalization", () => {
     const slug = " --___-- ";
     expect(spotCreateSchema.safeParse({ ...input, slug }).success).toBe(false);
