@@ -1,17 +1,18 @@
 import { requireAdmin } from "@/server/auth/require-admin";
-import { spotIdSchema, spotUpdateSchema } from "@/features/spots/spot.schemas";
+import { spotUpdateSchema } from "@/features/spots/spot.schemas";
 import {
   archiveSpot,
   getAdminSpotById,
   updateSpot,
 } from "@/features/spots/server/spot.service";
 import {
-  invalidSpotDataResponse,
-  invalidSpotIdResponse,
   spotErrorResponse,
   spotNotFoundResponse,
-  validationErrorResponse,
 } from "@/features/spots/server/spot-error-response";
+import {
+  parseRequestBody,
+  parseSpotId,
+} from "@/features/spots/server/spot-request";
 
 type RouteContext = {
   params: Promise<{ id: string }>;
@@ -27,14 +28,10 @@ export async function GET(_request: Request, context: RouteContext) {
       return Response.json({ error: access.error }, { status: access.status });
     }
 
-    const { id } = await params;
-    const result = spotIdSchema.safeParse(id);
+    const idResult = parseSpotId((await params).id);
+    if (!idResult.success) return idResult.response;
 
-    if (!result.success) {
-      return invalidSpotIdResponse();
-    }
-
-    const spot = await getAdminSpotById(result.data);
+    const spot = await getAdminSpotById(idResult.data);
 
     if (!spot) return spotNotFoundResponse();
 
@@ -54,27 +51,11 @@ export async function PATCH(request: Request, context: RouteContext) {
       return Response.json({ error: access.error }, { status: access.status });
     }
 
-    const { id } = await params;
+    const idResult = parseSpotId((await params).id);
+    if (!idResult.success) return idResult.response;
 
-    const idResult = spotIdSchema.safeParse(id);
-
-    if (!idResult.success) {
-      return invalidSpotIdResponse();
-    }
-
-    let body: unknown;
-
-    try {
-      body = await request.json();
-    } catch {
-      return validationErrorResponse("Invalid JSON body");
-    }
-
-    const bodyResult = spotUpdateSchema.safeParse(body);
-
-    if (!bodyResult.success) {
-      return invalidSpotDataResponse(bodyResult.error);
-    }
+    const bodyResult = await parseRequestBody(request, spotUpdateSchema);
+    if (!bodyResult.success) return bodyResult.response;
 
     const updatedSpot = await updateSpot(idResult.data, bodyResult.data);
 
@@ -96,13 +77,8 @@ export async function DELETE(_request: Request, context: RouteContext) {
       return Response.json({ error: access.error }, { status: access.status });
     }
 
-    const { id } = await params;
-
-    const idResult = spotIdSchema.safeParse(id);
-
-    if (!idResult.success) {
-      return invalidSpotIdResponse();
-    }
+    const idResult = parseSpotId((await params).id);
+    if (!idResult.success) return idResult.response;
 
     const archivedSpot = await archiveSpot(idResult.data);
 

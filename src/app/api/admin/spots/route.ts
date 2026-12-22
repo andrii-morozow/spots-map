@@ -6,10 +6,9 @@ import {
 import { viewportResult } from "@/features/spots/server/spot-viewport";
 import {
   invalidSpotFiltersResponse,
-  invalidSpotDataResponse,
   spotErrorResponse,
-  validationErrorResponse,
 } from "@/features/spots/server/spot-error-response";
+import { parseRequestBody } from "@/features/spots/server/spot-request";
 import {
   adminSpotListQuerySchema,
   parseSpotListQuery,
@@ -53,21 +52,10 @@ export async function POST(request: Request) {
       return Response.json({ error: access.error }, { status: access.status });
     }
 
-    let body: unknown;
+    const bodyResult = await parseRequestBody(request, spotCreateSchema);
+    if (!bodyResult.success) return bodyResult.response;
 
-    try {
-      body = await request.json();
-    } catch {
-      return validationErrorResponse("Invalid JSON body");
-    }
-
-    const result = spotCreateSchema.safeParse(body);
-
-    if (!result.success) {
-      return invalidSpotDataResponse(result.error);
-    }
-
-    const spot = await createSpot(result.data, access.actor.userId);
+    const spot = await createSpot(bodyResult.data, access.actor.userId);
 
     return Response.json({ data: spot }, { status: 201 });
   } catch (error: unknown) {
