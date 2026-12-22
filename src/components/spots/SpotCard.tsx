@@ -1,7 +1,5 @@
 import { Image02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
-import { isSpotPreview } from "@/features/spots/spot-preview";
 import type {
   AdminSpotSummary,
   PublicSpotSummary,
@@ -29,30 +27,28 @@ export function SpotCard({
 }: Props & { onSelectSpot?: (id: string) => void }) {
   return (
     <article className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 wrap-anywhere">
-      <div
-        aria-hidden="true"
-        className="grid h-16 w-20 place-items-center rounded-lg bg-muted text-muted-foreground"
-      >
-        <HugeiconsIcon icon={Image02Icon} size={24} />
+      <div className="grid h-16 w-20 place-items-center rounded-lg bg-muted text-muted-foreground">
+        <HugeiconsIcon icon={Image02Icon} size={24} aria-hidden="true" />
+        {mode === "admin" && onSelectSpot && (
+          <button
+            type="button"
+            aria-label={`Select ${spot.title} on map`}
+            className="absolute inset-0 cursor-pointer rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
+            onClick={() => onSelectSpot(spot.id)}
+          />
+        )}
       </div>
       <div className="space-y-1">
         <h2 className="text-lg leading-tight font-semibold">
-          {mode === "admin" && onSelectSpot ? (
-            <button
-              type="button"
-              className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2"
-              onClick={() => onSelectSpot(spot.id)}
-            >
-              {spot.title}
-            </button>
-          ) : mode === "public" && !isSpotPreview() ? (
-            <Link
+          {mode === "public" || spot.status === "published" ? (
+            <a
               href={`/spots/${spot.slug}`}
-              prefetch={false}
-              className="rounded-sm hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+              target="_blank"
+              rel="noopener"
+              className="relative z-10 rounded-sm underline decoration-muted-foreground/60 underline-offset-4 hover:decoration-current focus-visible:outline-2 focus-visible:outline-offset-2"
             >
               {spot.title}
-            </Link>
+            </a>
           ) : (
             spot.title
           )}

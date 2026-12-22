@@ -1,10 +1,12 @@
 import "server-only";
 
 import { and, arrayContains, between, eq, inArray } from "drizzle-orm";
+import { listSampleSpots } from "@/mocks/skate-spots";
 import { getDb } from "@/server/db";
 import { spotImages, spots, type Spot } from "@/server/db/schema";
 import { markerLimit, viewportResult } from "./server/spot-viewport";
 import type { PublicSpotListQuery } from "./spot-list.schemas";
+import { isSpotPreview } from "./spot-preview";
 import type {
   PublicSpot,
   PublicSpotDetail,
@@ -67,6 +69,13 @@ export async function listPublicSpots({
 export async function getPublicSpotBySlug(
   slug: string,
 ): Promise<PublicSpotDetail | null> {
+  if (isSpotPreview()) {
+    const sample = listSampleSpots({ status: "published" }).find(
+      (spot) => spot.slug === slug,
+    );
+    return sample ? { ...toPublicSpot(sample), images: [] } : null;
+  }
+
   const rows = await getDb()
     .select({
       spot: {

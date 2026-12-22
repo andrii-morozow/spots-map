@@ -39,20 +39,28 @@ describe("SpotsExplorer", () => {
 
   afterEach(() => vi.unstubAllEnvs());
 
-  it("keeps Create spot available while sample cards are read-only", () => {
+  it("links sample cards to details while keeping them read-only", () => {
     vi.stubEnv("NODE_ENV", "development");
     vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
     const { rerender } = render(<PublicSpotsSidebar spots={[commonSpot]} />);
-    expect(screen.getByText("River ledge")).toBeVisible();
-    expect(screen.queryByRole("link")).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "River ledge" })).toHaveAttribute(
+      "href",
+      "/spots/river-ledge",
+    );
 
     rerender(
       <AdminSpotsSidebar>
-        <SpotsList mode="admin" spots={[{ ...commonSpot, status: "draft" }]} />
+        <SpotsList
+          mode="admin"
+          spots={[{ ...commonSpot, status: "published" }]}
+        />
       </AdminSpotsSidebar>,
     );
     expect(screen.getByText("Sample spots · Read only")).toBeVisible();
-    expect(screen.getByText("draft")).toBeVisible();
+    expect(screen.getByText("published")).toBeVisible();
+    const title = screen.getByRole("link", { name: "River ledge" });
+    expect(title).toHaveAttribute("href", "/spots/river-ledge");
+    expect(title).toHaveAttribute("target", "_blank");
     expect(screen.getByRole("link", { name: "Create spot" })).toHaveAttribute(
       "href",
       "/admin/spots/new",
@@ -153,7 +161,9 @@ describe("SpotsExplorer", () => {
     );
     const [first, second] = screen.getAllByRole("listitem");
     await user.tab();
-    expect(screen.getByRole("button", { name: rail.title })).toHaveFocus();
+    expect(
+      screen.getByRole("button", { name: "Select River ledge on map" }),
+    ).toHaveFocus();
     await user.keyboard("{Enter}");
     expect(first).toHaveAttribute("aria-current", "true");
     const edit = screen.getAllByRole("link", { name: "Edit" })[1];
@@ -183,6 +193,7 @@ describe("SpotsExplorer", () => {
     );
 
     expect(screen.getByText("draft")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "River ledge" })).toBeNull();
     const header = screen
       .getByRole("heading", { name: "All spots" })
       .closest("header");

@@ -123,7 +123,9 @@ describe("SpotsMap", () => {
         selected: true,
       });
       expect(popup.addTo).toHaveBeenCalledWith(map);
-      expect(screen.queryByRole("link")).not.toBeInTheDocument();
+      const title = within(second).getByRole("link", { name: ledge.title });
+      expect(title).toHaveAttribute("href", "/spots/ledge");
+      expect(title).toHaveAttribute("target", "_blank");
       act(() => popup.once.mock.calls[0][1]());
       rerender(explorer([rail, { ...ledge }]));
       expect(second).toHaveAttribute("aria-current", "true");
@@ -141,7 +143,9 @@ describe("SpotsMap", () => {
 
       if (mode === "admin") {
         const closed = popup.remove.mock.calls.length;
-        fireEvent.click(screen.getByRole("button", { name: rail.title }));
+        fireEvent.click(
+          screen.getByRole("button", { name: "Select Rail on map" }),
+        );
         expect(first).toHaveAttribute("aria-current", "true");
         expect(second).not.toHaveAttribute("aria-current");
         expect(map.setFeatureState).toHaveBeenCalledWith(
@@ -179,13 +183,16 @@ describe("SpotsMap", () => {
   );
 
   it.each([
-    ["public", "/spots/kyiv-rail"],
-    ["admin", "/admin/spots/123/edit"],
-    ["admin", null],
+    ["public", undefined, false],
+    ["public", undefined, true],
+    ["admin", "published", false],
+    ["admin", "published", true],
+    ["admin", "draft", false],
+    ["admin", "archived", true],
   ] as const)(
-    "opens a %s marker with link %s from the current results",
-    async (mode, href) => {
-      if (!href) {
+    "opens a %s marker with status %s (preview %s)",
+    async (mode, status, preview) => {
+      if (preview) {
         vi.stubEnv("NODE_ENV", "development");
         vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
       }
@@ -193,6 +200,7 @@ describe("SpotsMap", () => {
       vi.stubGlobal("fetch", request);
       const spot = {
         id: "123",
+        status,
         slug: "kyiv-rail",
         title: "Kyiv rail",
         city: "Kyiv",
@@ -217,11 +225,22 @@ describe("SpotsMap", () => {
       expect(content.getByText(/Difficulty/)).toHaveTextContent(
         mode === "admin" ? "Not rated" : "3 / 5",
       );
-      if (href) expect(content.getByRole("link")).toHaveAttribute("href", href);
-      else expect(content.queryByRole("link")).toBeNull();
+      const view = content.queryByRole("link", { name: "View spot" });
+      if (status === "draft" || status === "archived") {
+        expect(view).toBeNull();
+      } else {
+        expect(view).toHaveAttribute("href", "/spots/kyiv-rail");
+        expect(view).toHaveAttribute("target", "_blank");
+      }
+      const edit = content.queryByRole("link", { name: "Edit spot" });
+      if (mode === "admin" && !preview) {
+        expect(edit).toHaveAttribute("href", "/admin/spots/123/edit");
+      } else {
+        expect(edit).toBeNull();
+      }
       expect(request).not.toHaveBeenCalled();
 
-      if (href) {
+      if (!preview) {
         rerender(<SpotsMap mode={mode} spots={[]} />);
       } else {
         fireEvent.click(content.getByRole("button", { name: "Close popup" }));

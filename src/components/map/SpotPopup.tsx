@@ -25,7 +25,8 @@ type Props = {
 };
 
 export function SpotPopup({ mode, spot, container, onClose }: Props) {
-  const admin = mode === "admin";
+  const canView = mode === "public" || spot.status === "published";
+  const canEdit = mode === "admin" && !isSpotPreview();
   return createPortal(
     <Card size="sm" className="w-60 max-w-[80vw] gap-3 font-sans shadow-lg">
       <CardHeader className="gap-y-1">
@@ -53,18 +54,22 @@ export function SpotPopup({ mode, spot, container, onClose }: Props) {
           {spot.difficulty == null ? "Not rated" : `${spot.difficulty} / 5`}
         </Badge>
       </CardContent>
-      {!isSpotPreview() && (
-        <CardFooter>
-          <Button asChild size="sm" className="w-full">
-            <Link
-              href={
-                admin ? `/admin/spots/${spot.id}/edit` : `/spots/${spot.slug}`
-              }
-              prefetch={false}
-            >
-              {admin ? "Edit spot" : "View spot"}
-            </Link>
-          </Button>
+      {(canView || canEdit) && (
+        <CardFooter className="flex-wrap gap-2">
+          {canView && (
+            <Button asChild size="sm" className="flex-1">
+              <a href={`/spots/${spot.slug}`} target="_blank" rel="noopener">
+                View spot
+              </a>
+            </Button>
+          )}
+          {canEdit && (
+            <Button asChild size="sm" variant="outline" className="flex-1">
+              <Link href={`/admin/spots/${spot.id}/edit`} prefetch={false}>
+                Edit spot
+              </Link>
+            </Button>
+          )}
         </CardFooter>
       )}
     </Card>,

@@ -14,7 +14,8 @@ export type AdminSpotSummary = SpotSummary &
 export type SpotCoordinates = Pick<Spot, "latitude" | "longitude">;
 export type SpotPoint = SpotCoordinates & Pick<Spot, "id">;
 export type PopupSpot = SpotPoint &
-  Pick<Spot, "title" | "slug" | "city" | "difficulty">;
+  Pick<Spot, "title" | "slug" | "city" | "difficulty"> &
+  Partial<Pick<Spot, "status">>;
 
 export type PublicSpot = PublicSpotSummary &
   SpotPoint &

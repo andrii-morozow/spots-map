@@ -36,14 +36,20 @@ restart the dev server. Production always uses the database.
 | `/admin`                 | Protected SpotsExplorer for managing spots    |
 | `/admin/spots/new`       | Create a spot                                 |
 | `/admin/spots/[id]/edit` | Edit a saved spot                             |
-| `/spots/[slug]`          | Published spot detail page (planned)          |
+| `/spots/[slug]`          | Published spot detail page                    |
 
 The public sidebar loads published spots for the visible area when the map
 loads and after each pan or zoom. Starting a new movement cancels any pending
 request. Zoom in if the area exceeds the API limits or the list is truncated.
+On either map, click a published spot’s title or choose **View spot** in its
+marker popup to open the public detail page in a new tab.
+Sample spots open read-only details without a database connection. The public
+page only shows published spots. Missing, draft and archived spots share the
+same public 404 page.
 
 The admin routes share one explorer layout. The spot list and the create and
 edit wizards render in its sidebar alongside an interactive MapLibre GL map.
+Click the rest of an admin card to select its marker.
 The map opens over Kyiv at zoom 11 using the [OpenFreeMap](https://openfreemap.org/)
 Dark style. No map API key is required.
 
