@@ -11,20 +11,38 @@ export function spotNotFoundResponse() {
   );
 }
 
-export function invalidSpotFiltersResponse(error: ZodError) {
+export function validationErrorResponse(
+  message: string,
+  details?: { field: string; message: string }[],
+) {
   return Response.json(
-    {
-      error: {
-        code: "VALIDATION_ERROR",
-        message: "Invalid spot filters",
-        details: error.issues.map((issue) => ({
-          field: issue.path.join(".") || "_root",
-          message: issue.message,
-        })),
-      },
-    },
+    { error: { code: "VALIDATION_ERROR", message, details } },
     { status: 400 },
   );
+}
+
+function validationDetails(error: ZodError) {
+  return error.issues.map((issue) => ({
+    field: issue.path.join(".") || "_root",
+    message: issue.message,
+  }));
+}
+
+export function invalidSpotFiltersResponse(error: ZodError) {
+  return validationErrorResponse(
+    "Invalid spot filters",
+    validationDetails(error),
+  );
+}
+
+export function invalidSpotDataResponse(error: ZodError) {
+  return validationErrorResponse("Invalid spot data", validationDetails(error));
+}
+
+export function invalidSpotIdResponse() {
+  return validationErrorResponse("Invalid spot ID", [
+    { field: "id", message: "Must be a valid UUID" },
+  ]);
 }
 
 export function spotErrorResponse(error: unknown): Response {
@@ -49,14 +67,8 @@ export function spotErrorResponse(error: unknown): Response {
     }
 
     if (code === "23514" && constraint === "spots_published_ratings") {
-      return Response.json(
-        {
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Published spots require all four ratings",
-          },
-        },
-        { status: 400 },
+      return validationErrorResponse(
+        "Published spots require all four ratings",
       );
     }
   }

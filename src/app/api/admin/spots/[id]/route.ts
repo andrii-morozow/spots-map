@@ -6,8 +6,11 @@ import {
   updateSpot,
 } from "@/features/spots/server/spot.service";
 import {
+  invalidSpotDataResponse,
+  invalidSpotIdResponse,
   spotErrorResponse,
   spotNotFoundResponse,
+  validationErrorResponse,
 } from "@/features/spots/server/spot-error-response";
 
 type RouteContext = {
@@ -28,21 +31,7 @@ export async function GET(_request: Request, context: RouteContext) {
     const result = spotIdSchema.safeParse(id);
 
     if (!result.success) {
-      return Response.json(
-        {
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid spot ID",
-            details: [
-              {
-                field: "id",
-                message: "Must be a valid UUID",
-              },
-            ],
-          },
-        },
-        { status: 400 },
-      );
+      return invalidSpotIdResponse();
     }
 
     const spot = await getAdminSpotById(result.data);
@@ -70,21 +59,7 @@ export async function PATCH(request: Request, context: RouteContext) {
     const idResult = spotIdSchema.safeParse(id);
 
     if (!idResult.success) {
-      return Response.json(
-        {
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid spot ID",
-            details: [
-              {
-                field: "id",
-                message: "Must be a valid UUID",
-              },
-            ],
-          },
-        },
-        { status: 400 },
-      );
+      return invalidSpotIdResponse();
     }
 
     let body: unknown;
@@ -92,33 +67,13 @@ export async function PATCH(request: Request, context: RouteContext) {
     try {
       body = await request.json();
     } catch {
-      return Response.json(
-        {
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid JSON body",
-          },
-        },
-        { status: 400 },
-      );
+      return validationErrorResponse("Invalid JSON body");
     }
 
     const bodyResult = spotUpdateSchema.safeParse(body);
 
     if (!bodyResult.success) {
-      return Response.json(
-        {
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid spot data",
-            details: bodyResult.error.issues.map((issue) => ({
-              field: issue.path.join(".") || "_root",
-              message: issue.message,
-            })),
-          },
-        },
-        { status: 400 },
-      );
+      return invalidSpotDataResponse(bodyResult.error);
     }
 
     const updatedSpot = await updateSpot(idResult.data, bodyResult.data);
@@ -146,21 +101,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     const idResult = spotIdSchema.safeParse(id);
 
     if (!idResult.success) {
-      return Response.json(
-        {
-          error: {
-            code: "VALIDATION_ERROR",
-            message: "Invalid spot ID",
-            details: [
-              {
-                field: "id",
-                message: "Must be a valid UUID",
-              },
-            ],
-          },
-        },
-        { status: 400 },
-      );
+      return invalidSpotIdResponse();
     }
 
     const archivedSpot = await archiveSpot(idResult.data);
