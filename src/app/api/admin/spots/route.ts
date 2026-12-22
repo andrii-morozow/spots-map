@@ -7,6 +7,7 @@ import { viewportResult } from "@/features/spots/server/spot-viewport";
 import {
   invalidSpotFiltersResponse,
   spotErrorResponse,
+  type SpotErrorContext,
 } from "@/features/spots/server/spot-error-response";
 import { parseRequestBody } from "@/features/spots/server/spot-request";
 import {
@@ -18,12 +19,15 @@ import { isSpotPreview } from "@/features/spots/spot-preview";
 import { listSampleSpots } from "@/mocks/skate-spots";
 
 export async function GET(request: Request) {
+  const logContext: SpotErrorContext = { operation: "admin_spot_list" };
+
   try {
     const access = await requireAdmin();
 
     if (!access.ok) {
       return Response.json({ error: access.error }, { status: access.status });
     }
+    logContext.actorId = access.actor.userId;
 
     const { searchParams } = new URL(request.url);
     const result = parseSpotListQuery(adminSpotListQuerySchema, searchParams);
@@ -40,17 +44,20 @@ export async function GET(request: Request) {
       result.data.bbox ? viewportResult(spots) : { data: spots },
     );
   } catch (error: unknown) {
-    return spotErrorResponse(error);
+    return spotErrorResponse(error, logContext);
   }
 }
 
 export async function POST(request: Request) {
+  const logContext: SpotErrorContext = { operation: "spot_create" };
+
   try {
     const access = await requireAdmin();
 
     if (!access.ok) {
       return Response.json({ error: access.error }, { status: access.status });
     }
+    logContext.actorId = access.actor.userId;
 
     const bodyResult = await parseRequestBody(request, spotCreateSchema);
     if (!bodyResult.success) return bodyResult.response;
@@ -59,6 +66,6 @@ export async function POST(request: Request) {
 
     return Response.json({ data: spot }, { status: 201 });
   } catch (error: unknown) {
-    return spotErrorResponse(error);
+    return spotErrorResponse(error, logContext);
   }
 }

@@ -29,6 +29,6 @@ export async function GET(request: Request) {
 
     return Response.json(await listPublicSpots(result.data));
   } catch (error: unknown) {
-    return spotErrorResponse(error);
+    return spotErrorResponse(error, { operation: "public_spot_list" });
   }
 }

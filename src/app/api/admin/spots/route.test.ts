@@ -145,9 +145,55 @@ describe("admin spot API", () => {
     expect(parameters).toEqual(["Kyiv", "draft"]);
   });
 
+  it("logs only the operation and safe context for a failed update", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.query.mockRejectedValueOnce(new Error("private SQL details"));
+    const request = new Request(`${listUrl}/${spot.id}`, {
+      method: "PATCH",
+      headers: { cookie: "session=private" },
+      body: JSON.stringify({ title: "Private draft" }),
+    });
+
+    const response = await PATCH(request, {
+      params: Promise.resolve({ id: spot.id }),
+    });
+
+    expect(response.status).toBe(500);
+    expect(log.mock.calls).toEqual([
+      [
+        "spot_update_failed",
+        {
+          actorId: "user_admin",
+          spotId: spot.id,
+          category: "database",
+        },
+      ],
+    ]);
+  });
+
+  it("keeps auth exceptions out of logs and responses", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.auth.mockRejectedValueOnce(new Error("private Clerk credentials"));
+
+    const response = await GET(new Request(listUrl));
+
+    expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "An unexpected server error occurred",
+      },
+    });
+    expect(log.mock.calls).toEqual([
+      ["admin_spot_list_failed", { category: "unexpected" }],
+    ]);
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
   it.each(["POST", "PATCH"])(
     "normalizes the slug and reports conflicts on %s",
     async (method) => {
+      const log = vi.spyOn(console, "error").mockImplementation(() => {});
       const conflict = Object.assign(new Error("duplicate slug"), {
         code: "23505",
         constraint_name: "spots_slug_unique",
@@ -173,6 +219,7 @@ describe("admin spot API", () => {
 
       expect(mocks.query.mock.calls[0][1]).toContain("cafe-test-spot");
       expect(response.status).toBe(409);
+      expect(log).not.toHaveBeenCalled();
       expect(await response.json()).toMatchObject({
         error: {
           code: "CONFLICT",

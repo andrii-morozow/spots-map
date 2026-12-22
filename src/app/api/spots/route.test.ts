@@ -204,6 +204,10 @@ describe("GET /api/spots", () => {
 });
 
 describe("GET /api/spots/[slug]", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   function detail(slug: string) {
     return getBySlug(new Request(`http://localhost/api/spots/${slug}`), {
       params: Promise.resolve({ slug }),
@@ -298,11 +302,15 @@ describe("GET /api/spots/[slug]", () => {
   });
 
   it("does not expose database failures", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     query.mockRejectedValueOnce(new Error("private database error"));
 
     const response = await detail(spot.slug);
 
     expect(response.status).toBe(500);
+    expect(log.mock.calls).toEqual([
+      ["public_spot_get_failed", { category: "database" }],
+    ]);
     expect(await response.json()).toEqual({
       error: {
         code: "INTERNAL_ERROR",

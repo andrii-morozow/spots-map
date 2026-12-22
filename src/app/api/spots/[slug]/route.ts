@@ -28,6 +28,6 @@ export async function GET(_request: Request, { params }: RouteContext) {
 
     return Response.json({ data: spot });
   } catch (error: unknown) {
-    return spotErrorResponse(error);
+    return spotErrorResponse(error, { operation: "public_spot_get" });
   }
 }

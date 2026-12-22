@@ -45,7 +45,23 @@ export function invalidSpotIdResponse() {
   ]);
 }
 
-export function spotErrorResponse(error: unknown): Response {
+export type SpotErrorContext = {
+  operation:
+    | "public_spot_list"
+    | "public_spot_get"
+    | "admin_spot_list"
+    | "admin_spot_get"
+    | "spot_create"
+    | "spot_update"
+    | "spot_archive";
+  actorId?: string;
+  spotId?: string;
+};
+
+export function spotErrorResponse(
+  error: unknown,
+  { operation, actorId, spotId }: SpotErrorContext,
+): Response {
   const databaseError =
     error instanceof DrizzleQueryError ? error.cause : error;
 
@@ -72,6 +88,16 @@ export function spotErrorResponse(error: unknown): Response {
       );
     }
   }
+
+  // Driver and auth exceptions can contain SQL, credentials or request data.
+  const isDatabaseError =
+    error instanceof DrizzleQueryError ||
+    databaseError instanceof postgres.PostgresError;
+  console.error(`${operation}_failed`, {
+    actorId,
+    spotId,
+    category: isDatabaseError ? "database" : "unexpected",
+  });
 
   return Response.json(
     {
