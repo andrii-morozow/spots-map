@@ -458,7 +458,7 @@ describe("admin spot form pages", () => {
     expect(await screen.findByAltText("Spot photo 1")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Save changes" }));
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Temporary database error",
+      "The spot could not be saved. Please try again later.",
     );
     expect(refreshSpots).not.toHaveBeenCalled();
     expect(mocks.refresh).not.toHaveBeenCalled();

@@ -2,7 +2,7 @@ import { use, useState, useTransition } from "react";
 import type { FormikHelpers } from "formik";
 import { useRouter } from "next/navigation";
 import { AdminSpotsRefreshContext } from "@/contexts/admin-spots";
-import { persistSpot } from "./spot-form.submit";
+import { persistSpot, saveFailureMessage } from "./spot-form.submit";
 import type { SpotFormProps, SpotFormValues } from "./spot-form.types";
 import { toSpotFormValues, toSpotInput } from "./spot-form.utils";
 
@@ -28,14 +28,18 @@ export function useSpotSubmission(props: SpotFormProps, onSuccess: () => void) {
         return;
       }
 
-      const spot = await persistSpot(
+      const result = await persistSpot(
         input,
         props.mode === "edit" ? props.spotId : undefined,
       );
+      if ("error" in result) {
+        setSaveError(result.error);
+        return;
+      }
       refreshSpots?.();
 
       if (props.mode === "create") {
-        startNavigation(() => router.replace(`/admin/spots/${spot.id}/edit`));
+        startNavigation(() => router.replace(`/admin/spots/${result.id}/edit`));
       } else {
         resetForm({
           values: { ...toSpotFormValues(input), photos: values.photos },
@@ -44,10 +48,8 @@ export function useSpotSubmission(props: SpotFormProps, onSuccess: () => void) {
         router.refresh();
       }
       onSuccess();
-    } catch (error) {
-      setSaveError(
-        error instanceof Error ? error.message : "The spot could not be saved.",
-      );
+    } catch {
+      setSaveError(saveFailureMessage);
     }
   }
 
