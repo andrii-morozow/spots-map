@@ -38,6 +38,13 @@ const spot = {
   updatedAt: "2026-01-02T00:00:00.000Z",
 };
 
+function saveSpot(method: "POST" | "PATCH", body: string) {
+  if (method === "POST") return POST(new Request(listUrl, { method, body }));
+  return PATCH(new Request(`${listUrl}/${spot.id}`, { method, body }), {
+    params: Promise.resolve({ id: spot.id }),
+  });
+}
+
 describe("admin spot API", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -49,6 +56,109 @@ describe("admin spot API", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
+  });
+
+  it("denies writes before reading the body when the admin ID is unset", async () => {
+    vi.stubEnv("ADMIN_USER_ID", undefined);
+    const request = new Request(listUrl, { method: "POST", body: "{" });
+    const response = await POST(request);
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      error: { code: "FORBIDDEN" },
+    });
+    expect(request.bodyUsed).toBe(false);
+    expect(mocks.query).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["GET", getById],
+    ["PATCH", PATCH],
+    ["DELETE", DELETE],
+  ] as const)(
+    "rejects an invalid ID before reading input on %s",
+    async (method, handler) => {
+      const id = "not-a-uuid";
+      const request = new Request(`${listUrl}/${id}`, {
+        method,
+        body: method === "PATCH" ? "{" : undefined,
+      });
+      const response = await handler(request, {
+        params: Promise.resolve({ id }),
+      });
+
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid spot ID",
+          details: [{ field: "id", message: "Must be a valid UUID" }],
+        },
+      });
+      expect(request.bodyUsed).toBe(false);
+      expect(mocks.query).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["POST", "PATCH"] as const)(
+    "rejects malformed JSON on %s",
+    async (method) => {
+      const response = await saveSpot(method, '{"title":');
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({
+        error: { code: "VALIDATION_ERROR", message: "Invalid JSON body" },
+      });
+      expect(mocks.query).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["POST", { title: "Rail", latitude: 50, longitude: 30 }, "slug"],
+    [
+      "POST",
+      { title: "Rail", slug: "rail", latitude: 91, longitude: 30 },
+      "latitude",
+    ],
+    ["PATCH", {}, "_root"],
+    ["PATCH", { title: "Rail", createdBy: "other-user" }, "_root"],
+    ["PATCH", { sportTypes: ["skate", "unknown"] }, "sportTypes.1"],
+  ] as const)(
+    "rejects %s payload %j before querying",
+    async (method, input, field) => {
+      const response = await saveSpot(method, JSON.stringify(input));
+      expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid spot data",
+          details: [{ field, message: expect.any(String) }],
+        },
+      });
+      expect(mocks.query).not.toHaveBeenCalled();
+    },
+  );
+
+  it("maps a failed publish constraint to a safe validation error", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const failure = Object.assign(new Error("private row contents"), {
+      code: "23514",
+      constraint_name: "spots_published_ratings",
+    });
+    Object.setPrototypeOf(failure, postgres.PostgresError.prototype);
+    mocks.query.mockRejectedValueOnce(failure);
+
+    const response = await saveSpot(
+      "PATCH",
+      JSON.stringify({ status: "published" }),
+    );
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "VALIDATION_ERROR",
+        message: "Published spots require all four ratings",
+      },
+    });
+    expect(log).not.toHaveBeenCalled();
   });
 
   it("includes draft and archived samples only after the admin check", async () => {
@@ -159,6 +269,12 @@ describe("admin spot API", () => {
     });
 
     expect(response.status).toBe(500);
+    expect(await response.json()).toEqual({
+      error: {
+        code: "INTERNAL_ERROR",
+        message: "An unexpected server error occurred",
+      },
+    });
     expect(log.mock.calls).toEqual([
       [
         "spot_update_failed",
@@ -190,7 +306,7 @@ describe("admin spot API", () => {
     expect(mocks.query).not.toHaveBeenCalled();
   });
 
-  it.each(["POST", "PATCH"])(
+  it.each(["POST", "PATCH"] as const)(
     "normalizes the slug and reports conflicts on %s",
     async (method) => {
       const log = vi.spyOn(console, "error").mockImplementation(() => {});
@@ -200,22 +316,15 @@ describe("admin spot API", () => {
       });
       Object.setPrototypeOf(conflict, postgres.PostgresError.prototype);
       mocks.query.mockRejectedValueOnce(conflict);
-      const id = "62afdb30-96c8-4efb-8766-60ee0864f0ea";
-      const url = method === "POST" ? listUrl : `${listUrl}/${id}`;
-      const request = new Request(url, {
+      const response = await saveSpot(
         method,
-        body: JSON.stringify({
+        JSON.stringify({
           title: "Test Spot",
           slug: " Café__Test Spot ",
           latitude: 50.45,
           longitude: 30.52,
         }),
-      });
-
-      const response =
-        method === "POST"
-          ? await POST(request)
-          : await PATCH(request, { params: Promise.resolve({ id }) });
+      );
 
       expect(mocks.query.mock.calls[0][1]).toContain("cafe-test-spot");
       expect(response.status).toBe(409);

@@ -205,6 +205,7 @@ describe("GET /api/spots", () => {
 
 describe("GET /api/spots/[slug]", () => {
   afterEach(() => {
+    vi.unstubAllEnvs();
     vi.restoreAllMocks();
   });
 
@@ -235,6 +236,23 @@ describe("GET /api/spots/[slug]", () => {
     });
     expect(query).not.toHaveBeenCalled();
   });
+
+  it.each(["draft", "archived"] as const)(
+    "hides %s samples from direct public lookup",
+    async (status) => {
+      vi.stubEnv("NODE_ENV", "development");
+      vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", undefined);
+      const [sample] = samples.listSampleSpots({ status });
+
+      const response = await detail(sample.slug);
+
+      expect(response.status).toBe(404);
+      expect(await response.json()).toEqual({
+        error: { code: "NOT_FOUND", message: "Spot not found" },
+      });
+      expect(query).not.toHaveBeenCalled();
+    },
+  );
 
   it("looks up the exact published slug and returns 404 if there is no match", async () => {
     const response = await detail("demo-kyiv-training-spot");
