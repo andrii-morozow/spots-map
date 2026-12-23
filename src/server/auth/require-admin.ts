@@ -1,6 +1,9 @@
 import "server-only";
 
 import { auth } from "@clerk/nextjs/server";
+import { cache } from "react";
+
+const getRequestAuth = cache(() => auth());
 
 type AdminResult =
   | {
@@ -19,7 +22,7 @@ type AdminResult =
 export async function requireAdmin(
   context: "api" | "page" = "api",
 ): Promise<AdminResult> {
-  const { userId, redirectToSignIn } = await auth();
+  const { userId, redirectToSignIn } = await getRequestAuth();
 
   if (!userId) {
     if (context === "page") return redirectToSignIn();
