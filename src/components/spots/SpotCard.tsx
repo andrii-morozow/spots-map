@@ -15,6 +15,10 @@ type Props =
       spot: AdminSpotSummary;
     };
 
+const photoPlaceholder = (
+  <HugeiconsIcon icon={Image02Icon} size={24} aria-hidden="true" />
+);
+
 const labels = (values: string[]) =>
   values.length
     ? values.map((value) => value.replaceAll("_", " ")).join(", ")
@@ -28,7 +32,7 @@ export function SpotCard({
   return (
     <article className="relative grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 wrap-anywhere">
       <div className="grid h-16 w-20 place-items-center rounded-lg bg-muted text-muted-foreground">
-        <HugeiconsIcon icon={Image02Icon} size={24} aria-hidden="true" />
+        {photoPlaceholder}
         {mode === "admin" && onSelectSpot && (
           <button
             type="button"
