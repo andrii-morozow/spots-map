@@ -187,6 +187,25 @@ it("cancels the previous request on new bounds and ignores late errors", async (
   expect(result.current.results).toMatchObject({ state: "ready", spots: data });
 });
 
+it("reuses the current results when restarting a refresh", async () => {
+  const pending = Promise.withResolvers<Response>();
+  request
+    .mockResolvedValueOnce(Response.json({ data: [{ id: "rail" }] }))
+    .mockReturnValueOnce(pending.promise)
+    .mockResolvedValueOnce(Response.json({ data: [] }));
+  const { result } = renderHook(() => useViewportSpots("admin"));
+  await act(() => result.current.onViewportChange(viewport));
+
+  act(() => result.current.refresh());
+  const refreshing = result.current.results;
+  expect(refreshing.state).toBe("refreshing");
+  act(() => result.current.refresh());
+  expect(request).toHaveBeenCalledTimes(3);
+  expect(result.current.results).toBe(refreshing);
+  await act(async () => pending.reject(new Error("Aborted")));
+  expect(result.current.results.state).toBe("empty");
+});
+
 it("replaces an in-flight admin request on refresh and ignores its late success", async () => {
   const slow = Promise.withResolvers<Response>();
   const data = [{ id: "rail", status: "archived" }];

@@ -103,7 +103,9 @@ export function useViewportSpots<Mode extends keyof SpotMarkerByMode>(
       const request: ViewportRequest = { url, controller, state: "pending" };
       latestRequest.current = request;
       setResults((previous) => {
-        if (previous.state === "loading") return previous;
+        if (previous.state === "loading" || previous.state === "refreshing") {
+          return previous;
+        }
         if (previous.state === "error" || previous.emptyMessage) {
           return { state: "loading", spots: [] };
         }
