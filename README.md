@@ -156,7 +156,8 @@ pnpm dev
 
 `pnpm dev` loads the linked project's Development variables. Without Vercel
 access, put the variables in `.env.local` and run `pnpm exec next dev`.
-`.env.local` is ignored by Git; never commit secret keys. Restart after changes.
+Git ignores `.env*` except `.env.example`. Keep secrets out of tracked files.
+Restart after changes.
 Use Clerk production keys in Vercel's Production environment.
 
 ## Checks
