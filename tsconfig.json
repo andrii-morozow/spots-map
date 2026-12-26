@@ -4,6 +4,8 @@
     "lib": ["esnext", "dom", "dom.iterable", "webworker.importscripts"],
     "noUnusedLocals": true,
     "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "allowUnreachableCode": false,
     "preserveConstEnums": true,
     "removeComments": false,
     "sourceMap": false,

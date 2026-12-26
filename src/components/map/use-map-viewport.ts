@@ -36,6 +36,7 @@ export function useMapViewport(
   useEffect(() => {
     if (!onViewportChange) return;
     if (status === "error") onViewportChange({ type: "error" });
-    if (map) return watchBounds(map, onViewportChange);
+    if (!map) return;
+    return watchBounds(map, onViewportChange);
   }, [map, status, onViewportChange]);
 }
