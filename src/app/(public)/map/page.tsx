@@ -30,7 +30,7 @@ export const PublicMap = () => {
   return (
     <main className="flex min-h-screen flex-col items-center bg-background px-12 text-center">
       {isLoaded && isSignedIn && (
-        <div className="absolute left-4 top-4 z-50">
+        <div className="absolute top-4 left-4 z-50">
           <AccountButton />
         </div>
       )}
@@ -42,7 +42,7 @@ export const PublicMap = () => {
             width={600}
             className="h-auto max-w-full"
           />
-          <div className="pointer-events-none absolute inset-0 select-none text-4xl leading-none sm:text-5xl">
+          <div className="pointer-events-none absolute inset-0 text-4xl leading-none select-none sm:text-5xl">
             <span
               aria-hidden="true"
               className="absolute -top-12 left-[19%] rotate-[165deg] text-[0.7em]"
@@ -67,7 +67,7 @@ export const PublicMap = () => {
               type="button"
               aria-label="Sign in with the small tool crab"
               title="Sign in"
-              className="pointer-events-auto absolute bottom-[-15%] right-[12%] min-h-11 min-w-11 -rotate-[60deg] enabled:cursor-pointer disabled:cursor-default rounded-full text-[0.7em] transition-transform enabled:hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              className="pointer-events-auto absolute right-[12%] bottom-[-15%] min-h-11 min-w-11 -rotate-[60deg] rounded-full text-[0.7em] transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary enabled:cursor-pointer enabled:hover:scale-110 disabled:cursor-default"
             >
               <span aria-hidden="true">
                 🦀
@@ -82,7 +82,7 @@ export const PublicMap = () => {
               type="button"
               aria-label="Sign up with the map crab"
               title="Sign up"
-              className="pointer-events-auto absolute -bottom-12 right-[24%] min-h-11 min-w-11 -rotate-[15deg] enabled:cursor-pointer disabled:cursor-default rounded-full text-[1.3em] transition-transform enabled:hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              className="pointer-events-auto absolute right-[24%] -bottom-12 min-h-11 min-w-11 -rotate-[15deg] rounded-full text-[1.3em] transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary enabled:cursor-pointer enabled:hover:scale-110 disabled:cursor-default"
             >
               <span aria-hidden="true">
                 🦀

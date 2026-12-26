@@ -45,16 +45,10 @@ export function StatePreview({
           <div className="pl-3">
             difficulty: &quot;{formData.difficulty}&quot;,
           </div>
-          <div className="pl-3">
-            status: &quot;{formData.status}&quot;,
-          </div>
+          <div className="pl-3">status: &quot;{formData.status}&quot;,</div>
           <div className="pl-3">photos: {photoCount},</div>
-          <div className="pl-3">
-            sport_types: {formData.sportTypes.length},
-          </div>
-          <div className="pl-3">
-            spot_types: {formData.spotTypes.length}
-          </div>
+          <div className="pl-3">sport_types: {formData.sportTypes.length},</div>
+          <div className="pl-3">spot_types: {formData.spotTypes.length}</div>
           <div>{"}"}</div>
         </div>
         <Button
