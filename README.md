@@ -190,6 +190,14 @@ test. Import test functions from `vitest`; test globals are not enabled.
 This setup covers utilities and synchronous React components. Async Server
 Components need browser/end-to-end tests instead.
 
+### Local Codex hooks
+
+Open `/hooks` in the Codex CLI from this trusted checkout to review and trust
+the project hooks. After an `apply_patch` edit, Prettier formats supported
+files named in the patch using the project's ignore rules. It formats each
+whole file, including any earlier edits in it. Shell commands do not trigger
+automatic formatting.
+
 ## Production preview
 
 ```sh
