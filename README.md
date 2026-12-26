@@ -162,14 +162,21 @@ Use Clerk production keys in Vercel's Production environment.
 
 ## Checks
 
+Run `pnpm check` for formatting, ESLint, Stylelint, type checking, and tests.
+It stops at the first failure and needs no Vercel login or database.
+
 | Command                | Purpose                                                            |
 | ---------------------- | ------------------------------------------------------------------ |
-| `pnpm lint`            | Check JavaScript and TypeScript                                    |
+| `pnpm format:check`    | Check Prettier formatting and Tailwind class order                 |
+| `pnpm lint`            | Check JavaScript and TypeScript with zero warnings allowed         |
 | `pnpm lint:styles`     | Check CSS, including Tailwind directives                           |
 | `pnpm lint:styles:fix` | Fix supported CSS lint issues                                      |
 | `pnpm type-check`      | Generate Next.js route types and check TypeScript, including tests |
 | `pnpm test`            | Run Vitest in watch mode                                           |
-| `pnpm test:run`        | Run tests once, suitable for CI                                    |
+| `pnpm test:run`        | Run tests once and reject focused tests marked with `.only`        |
+
+Run `pnpm audit --prod` separately to check production dependencies against
+the registry's current advisories. Results can change without a lockfile change.
 
 Vitest uses jsdom, React Testing Library, and jest-dom assertions. Tests are
 `*.test.ts(x)` or `*.spec.ts(x)` files under `src`, `components`, or `lib`.
