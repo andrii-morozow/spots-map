@@ -1,3 +1,9 @@
+# Spots Map
+
+- Guard each admin page with `requireAdmin("page")` and each admin API handler with `requireAdmin()` before reading input or accessing data.
+- For public reads, return only published spots and select fields explicitly as in `src/features/spots/public-spot.service.ts`.
+- Both development maps default to samples, but admin writes use the database. To see saved spots, set `NEXT_PUBLIC_MOCK_SPOTS=false` and restart the dev server.
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
