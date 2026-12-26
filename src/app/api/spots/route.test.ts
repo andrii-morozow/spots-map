@@ -111,6 +111,19 @@ describe("GET /api/spots", () => {
     expect(query).toHaveBeenCalledOnce();
   });
 
+  it("uses the database in production even when samples are enabled", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_MOCK_SPOTS", "true");
+
+    const response = await list(bbox);
+
+    expect(await response.json()).toEqual({
+      data: [],
+      meta: { truncated: false },
+    });
+    expect(query).toHaveBeenCalledOnce();
+  });
+
   it("returns full published spot data within bounds and keeps admin metadata private", async () => {
     query.mockResolvedValueOnce({ rows: [publishedRow] });
 
