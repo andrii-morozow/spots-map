@@ -32,15 +32,13 @@
       }
     ]
   },
-  "exclude": ["node_modules", ".fttemplates"],
+  "exclude": ["node_modules", ".fttemplates", "dist"],
   "include": [
     "**/*.ts",
     "**/*.tsx",
     "**/*.mts",
     "next-env.d.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    "dist/types/**/*.ts",
-    "dist/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts"
   ]
 }
