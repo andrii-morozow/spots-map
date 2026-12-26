@@ -76,7 +76,7 @@
     "vitest": "4.1.8"
   },
   "lint-staged": {
-    "*.{js,jsx,ts,tsx,mjs,cjs}": [
+    "*.{js,jsx,ts,tsx,mjs,cjs,mts,cts}": [
       "prettier --write",
       "eslint --max-warnings=0"
     ],

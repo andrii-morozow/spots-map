@@ -175,6 +175,10 @@ It stops at the first failure and needs no Vercel login or database.
 | `pnpm test`            | Run Vitest in watch mode                                           |
 | `pnpm test:run`        | Run tests once and reject focused tests marked with `.only`        |
 
+To enable the repository hooks in a clone, run `git config core.hooksPath .githooks`.
+Pre-commit formats and lints staged files. Pre-push runs `pnpm type-check`
+and `pnpm test:run`. CI runs the production build.
+
 Run `pnpm audit --prod` separately to check production dependencies against
 the registry's current advisories. Results can change without a lockfile change.
 
