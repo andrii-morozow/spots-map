@@ -198,6 +198,13 @@ files named in the patch using the project's ignore rules. It formats each
 whole file, including any earlier edits in it. Shell commands do not trigger
 automatic formatting.
 
+At the start of a turn, Codex records names and content hashes of pending
+code changes in `node_modules/.cache`. At the end it checks newly changed
+scripts with ESLint and CSS under `src` with Stylelint. TypeScript edits,
+deletions, and changes to `tsconfig.json`, `next.config.js`, or `package.json`
+also run `pnpm type-check`. Successful checks are silent. Failures request
+one correction pass. Full tests and builds stay in the Git and CI workflows.
+
 ## Production preview
 
 ```sh
