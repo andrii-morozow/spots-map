@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent } from "react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFormik } from "formik";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -60,9 +60,13 @@ export function SpotForm(props: SpotFormProps) {
     },
   );
 
+  const initialErrors = useMemo(
+    () => getInitialErrors(initialValues, validationSchema),
+    [initialValues, validationSchema],
+  );
   const formik = useFormik<SpotFormValues>({
     initialValues,
-    initialErrors: getInitialErrors(initialValues, validationSchema),
+    initialErrors,
     validationSchema,
     validateOnChange: true,
     validateOnBlur: true,
