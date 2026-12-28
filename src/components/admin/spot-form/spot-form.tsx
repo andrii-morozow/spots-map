@@ -84,8 +84,6 @@ export function SpotForm(props: SpotFormProps) {
         ? getRatingErrors(formData)
         : [];
 
-  const detailsValid = hasRequiredDetails(formData, detailsValidation);
-  const ratingsValid = hasRequiredRatings(formData);
   const updateField = <K extends keyof SpotFormValues>(
     key: K,
     value: SpotFormValues[K],
@@ -122,8 +120,12 @@ export function SpotForm(props: SpotFormProps) {
   };
 
   const handleNext = () => {
-    setShowErrors(true);
-    if (step === 1 ? !detailsValid : !ratingsValid) {
+    const valid =
+      step === 1
+        ? hasRequiredDetails(formData, detailsValidation)
+        : hasRequiredRatings(formData);
+    if (!valid) {
+      setShowErrors(true);
       return;
     }
     setShowErrors(false);
@@ -134,11 +136,11 @@ export function SpotForm(props: SpotFormProps) {
     event.preventDefault();
     if (busy) return;
     setShowErrors(true);
-    if (!detailsValid) {
+    if (!hasRequiredDetails(formData, detailsValidation)) {
       setStep(1);
       return;
     }
-    if (!ratingsValid) {
+    if (!hasRequiredRatings(formData)) {
       setStep(2);
       return;
     }
