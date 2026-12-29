@@ -77,12 +77,12 @@ export function SpotForm(props: SpotFormProps) {
   useSpotFormLocation(formik, !preview && step === 1 && !busy);
 
   const photosValid = !preview || hasRequiredPhotos(formData);
-  const errors =
-    step === 1
-      ? getDetailsErrors(formData, detailsValidation)
-      : step === 2
-        ? getRatingErrors(formData)
-        : [];
+  const stepErrors =
+    !showErrors || preview || step === finalStep
+      ? []
+      : step === 1
+        ? getDetailsErrors(formData, detailsValidation)
+        : getRatingErrors(formData);
 
   const updateField = <K extends keyof SpotFormValues>(
     key: K,
@@ -236,9 +236,7 @@ export function SpotForm(props: SpotFormProps) {
                       key="next"
                       type="button"
                       aria-describedby={
-                        !preview && showErrors && errors.length
-                          ? "step-errors"
-                          : undefined
+                        stepErrors.length ? "step-errors" : undefined
                       }
                       onClick={handleNext}
                     >
@@ -268,9 +266,9 @@ export function SpotForm(props: SpotFormProps) {
                   )}
                 </div>
               </div>
-              {showErrors && !preview && errors.length > 0 && (
+              {stepErrors.length > 0 && (
                 <ul id="step-errors" className="space-y-1 text-sm text-error">
-                  {errors.map((error) => (
+                  {stepErrors.map((error) => (
                     <li key={error}>{error}</li>
                   ))}
                 </ul>
