@@ -76,7 +76,8 @@ export function SpotForm(props: SpotFormProps) {
   const busy = formik.isSubmitting || navigating;
   useSpotFormLocation(formik, !preview && step === 1 && !busy);
 
-  const photosValid = !preview || hasRequiredPhotos(formData);
+  const missingPhotos =
+    preview && step === finalStep && !hasRequiredPhotos(formData);
   const stepErrors =
     !showErrors || preview || step === finalStep
       ? []
@@ -144,7 +145,7 @@ export function SpotForm(props: SpotFormProps) {
       setStep(2);
       return;
     }
-    if (step !== finalStep || !photosValid) return;
+    if (step !== finalStep || missingPhotos) return;
 
     formik.handleSubmit(event);
   };
@@ -221,7 +222,7 @@ export function SpotForm(props: SpotFormProps) {
                     )}
                     <PhotoStep
                       photos={formData.photos}
-                      invalid={showErrors && !photosValid}
+                      invalid={showErrors && missingPhotos}
                       addPhotos={addPhotos}
                       removePhoto={removePhoto}
                     />
