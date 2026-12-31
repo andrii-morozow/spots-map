@@ -58,7 +58,7 @@ const SpotRow = memo(function SpotRow({
   );
 });
 
-export function SpotsList(props: Props) {
+export const SpotsList = memo(function SpotsList(props: Props) {
   const { highlightedId, onHover, onFocus } = useSpotListHover();
   const { selectedId, selectedRow, selectCard } = useSpotListSelection();
 
@@ -82,4 +82,4 @@ export function SpotsList(props: Props) {
         : props.spots.map((spot) => renderRow({ mode: "public", spot }))}
     </ul>
   );
-}
+});
