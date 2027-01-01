@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Image02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type {
@@ -24,7 +25,7 @@ const labels = (values: string[]) =>
     ? values.map((value) => value.replaceAll("_", " ")).join(", ")
     : "—";
 
-export function SpotCard({
+export const SpotCard = memo(function SpotCard({
   mode,
   spot,
   onSelectSpot,
@@ -80,4 +81,4 @@ export function SpotCard({
       </dl>
     </article>
   );
-}
+});
